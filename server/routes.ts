@@ -6,6 +6,7 @@ import { generateImage, analyzeImage } from "./lib/openai";
 import { desc, eq } from "drizzle-orm";
 import multer from "multer";
 import { Buffer } from "buffer";
+import { requireAuth, type AuthRequest } from "./middleware/auth";
 
 // Configure multer for memory storage
 const upload = multer({ 
@@ -16,7 +17,7 @@ const upload = multer({
 });
 
 export function registerRoutes(app: Express): Server {
-  app.post("/api/stickers/upload", upload.single('image'), async (req, res) => {
+  app.post("/api/stickers/upload", ...requireAuth, upload.single('image'), async (req: AuthRequest, res) => {
     try {
       if (!req.file) {
         return res.status(400).send("No image file uploaded");
@@ -40,11 +41,12 @@ export function registerRoutes(app: Express): Server {
       // Convert to binary data
       const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
 
-      // Save to database
+      // Save to database with user association
       const result = await db.insert(stickers).values({
         prompt: generatedPrompt,
         imageData: imageBuffer as any,
         contentType: 'image/png',
+        userId: req.auth!.userId,
       }).returning({ id: stickers.id });
 
       // Return URL to access the stored image
@@ -55,7 +57,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.post("/api/stickers/generate", async (req, res) => {
+  app.post("/api/stickers/generate", ...requireAuth, async (req: AuthRequest, res) => {
     try {
       const { prompt } = req.body;
 
@@ -76,11 +78,12 @@ export function registerRoutes(app: Express): Server {
         // Convert to binary data
         const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
 
-        // Save to database with image data
+        // Save to database with image data and user association
         const result = await db.insert(stickers).values({
           prompt: prompt,
-          imageData: imageBuffer as any, // Type assertion needed due to Drizzle's type system
+          imageData: imageBuffer as any,
           contentType: 'image/png',
+          userId: req.auth!.userId,
         }).returning({ id: stickers.id });
 
         // Return URL to access the stored image
@@ -99,9 +102,10 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.get("/api/stickers/recent", async (_req, res) => {
+  app.get("/api/stickers/recent", ...requireAuth, async (req: AuthRequest, res) => {
     try {
       const recentStickers = await db.query.stickers.findMany({
+        where: (stickers, { eq }) => eq(stickers.userId, req.auth!.userId),
         orderBy: [desc(stickers.createdAt)],
         limit: 12,
         columns: {

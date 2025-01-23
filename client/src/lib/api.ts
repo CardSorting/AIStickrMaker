@@ -1,41 +1,73 @@
-export async function generateSticker(prompt: string) {
-  const response = await fetch("/api/stickers/generate", {
+import { useAuth } from "@clerk/clerk-react";
+
+interface ApiOptions {
+  token?: string;
+}
+
+async function fetchWithAuth(url: string, options: RequestInit = {}, apiOptions: ApiOptions = {}) {
+  const headers = new Headers(options.headers);
+  
+  if (apiOptions.token) {
+    headers.set('Authorization', `Bearer ${apiOptions.token}`);
+  }
+
+  const response = await fetch(url, { 
+    ...options, 
+    headers 
+  });
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response;
+}
+
+export async function generateSticker(prompt: string, token?: string) {
+  const response = await fetchWithAuth("/api/stickers/generate", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ prompt }),
-  });
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
+  }, { token });
 
   return response.json();
 }
 
-export async function uploadImage(file: File) {
+export async function uploadImage(file: File, token?: string) {
   const formData = new FormData();
   formData.append('image', file);
 
-  const response = await fetch("/api/stickers/upload", {
+  const response = await fetchWithAuth("/api/stickers/upload", {
     method: "POST",
     body: formData,
-  });
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
+  }, { token });
 
   return response.json();
 }
 
-export async function getRecentStickers() {
-  const response = await fetch("/api/stickers/recent");
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
-
+export async function getRecentStickers(token?: string) {
+  const response = await fetchWithAuth("/api/stickers/recent", {}, { token });
   return response.json();
+}
+
+// Hook for components to use the API with auth
+export function useApi() {
+  const { getToken } = useAuth();
+
+  return {
+    generateSticker: async (prompt: string) => {
+      const token = await getToken();
+      return generateSticker(prompt, token || undefined);
+    },
+    uploadImage: async (file: File) => {
+      const token = await getToken();
+      return uploadImage(file, token || undefined);
+    },
+    getRecentStickers: async () => {
+      const token = await getToken();
+      return getRecentStickers(token || undefined);
+    },
+  };
 }
