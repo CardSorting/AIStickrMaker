@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { db } from "@db";
 import { stickers } from "@db/schema";
 import { generateImage } from "./lib/openai";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 
 export function registerRoutes(app: Express): Server {
   app.post("/api/stickers/generate", async (req, res) => {
@@ -82,7 +82,7 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/stickers/:id/image", async (req, res) => {
     try {
       const sticker = await db.query.stickers.findFirst({
-        where: (stickers, { eq }) => eq(stickers.id, parseInt(req.params.id)),
+        where: (stickers, { eq }) => eq(stickers.id, req.params.id),
         columns: {
           imageData: true,
           contentType: true,
