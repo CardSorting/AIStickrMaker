@@ -1,15 +1,22 @@
-import { drizzle } from "drizzle-orm/neon-serverless";
-import ws from "ws";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "@db/schema";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+if (!process.env.DATABASE_HOST || 
+    !process.env.DATABASE_PORT || 
+    !process.env.DATABASE_NAME || 
+    !process.env.DATABASE_USER || 
+    !process.env.DATABASE_PASSWORD) {
+  throw new Error('Database configuration environment variables are required');
 }
 
-export const db = drizzle({
-  connection: process.env.DATABASE_URL,
-  schema,
-  ws: ws,
+const pool = new Pool({
+  host: process.env.DATABASE_HOST,
+  port: parseInt(process.env.DATABASE_PORT),
+  database: process.env.DATABASE_NAME,
+  user: process.env.DATABASE_USER,
+  password: process.env.DATABASE_PASSWORD,
+  ssl: true
 });
+
+export const db = drizzle(pool, { schema });
