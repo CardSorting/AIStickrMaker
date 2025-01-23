@@ -1,0 +1,32 @@
+Sticker generation error: 400 Your request was rejected as a result of our safety system. Your prompt may contain text that is not allowed by our safety system.
+7:31:37 PM [express] POST /api/stickers/generate 500 in 6674ms
+Error uploading to B2: InvalidArgument: Unsupported header 'x-amz-checksum-crc32' received for this API call.
+    at throwDefaultError (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:867:20)
+    at /home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:876:5
+    at de_CommandError (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/index.js:4965:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async /home/runner/workspace/node_modules/@smithy/middleware-serde/dist-cjs/index.js:35:20
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/index.js:483:18
+    at async /home/runner/workspace/node_modules/@smithy/middleware-retry/dist-cjs/index.js:321:38
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-flexible-checksums/dist-cjs/index.js:315:18
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/index.js:109:22
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/index.js:136:14
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-logger/dist-cjs/index.js:33:22
+    at async Promise.all (index 0)
+    at async _Upload.__uploadUsingPut (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:260:22)
+    at async _Upload.__doConcurrentUpload (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:334:16)
+    at async Promise.all (index 0)
+    at async _Upload.__doMultipartUpload (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:419:5)
+    at async _Upload.done (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:234:12)
+    at async uploadImageToB2 (/home/runner/workspace/server/lib/storage.ts:41:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:24:28) {
+  '$fault': 'client',
+  '$metadata': {
+    httpStatusCode: 400,
+    requestId: 'a4e978663afe46f1',
+    extendedRequestId: 'aYgwyoDd/OIU0WzXANTs3A2M6OPhhjjRV',
+    cfId: undefined,
+    attempts: 1,
+    totalRetryDelay: 0
+  },
+  Code: 'InvalidArgument'

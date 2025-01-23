@@ -14,22 +14,31 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Prompt is required");
       }
 
-      // Enhance the prompt for sticker-specific generation
-      const enhancedPrompt = `Create a cute sticker design of: ${prompt}. Make it suitable for printing as a sticker with a clean background and bold, appealing colors.`;
+      // Create a more specific and safe prompt for sticker generation
+      const enhancedPrompt = `Create a cute and friendly cartoon sticker illustration of: ${prompt}. The style should be simple, cheerful, and suitable for all ages. Use clean lines, bright colors, and ensure it's appropriate for printing as a sticker with a clear background.`;
 
-      // Generate image with DALL-E
-      const dalleResult = await generateImage(enhancedPrompt);
+      try {
+        // Generate image with DALL-E
+        const dalleResult = await generateImage(enhancedPrompt);
 
-      // Upload to B2 and get permanent URL
-      const permanentUrl = await uploadImageToB2(dalleResult.url);
+        // Upload to B2 and get permanent URL
+        const permanentUrl = await uploadImageToB2(dalleResult.url);
 
-      // Save to database with permanent URL
-      await db.insert(stickers).values({
-        prompt: prompt,
-        url: permanentUrl,
-      });
+        // Save to database with permanent URL
+        await db.insert(stickers).values({
+          prompt: prompt,
+          url: permanentUrl,
+        });
 
-      res.json({ url: permanentUrl });
+        res.json({ url: permanentUrl });
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("safety system")) {
+          return res.status(400).json({
+            message: "Your prompt was rejected for safety reasons. Please try a different, more appropriate prompt."
+          });
+        }
+        throw error; // Re-throw other errors to be caught by outer catch
+      }
     } catch (error) {
       console.error("Sticker generation error:", error instanceof Error ? error.message : String(error));
       res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");

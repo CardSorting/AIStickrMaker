@@ -9,7 +9,8 @@ const s3Client = new S3Client({
   credentials: {
     accessKeyId: process.env.B2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.B2_SECRET_ACCESS_KEY!,
-  }
+  },
+  forcePathStyle: true, // Required for B2
 });
 
 export async function uploadImageToB2(imageUrl: string): Promise<string> {
@@ -19,27 +20,26 @@ export async function uploadImageToB2(imageUrl: string): Promise<string> {
     if (!response.ok) {
       throw new Error(`Failed to download image: ${response.statusText}`);
     }
-    
+
     const buffer = await response.arrayBuffer();
     const stream = Readable.from(Buffer.from(buffer));
-    
+
     // Generate a unique filename
     const filename = `sticker-${Date.now()}.png`;
-    
-    // Upload to B2
+
+    // Upload to B2 with minimal headers
     const upload = new Upload({
       client: s3Client,
       params: {
         Bucket: process.env.B2_BUCKET_NAME!,
         Key: filename,
         Body: stream,
-        ContentType: 'image/png',
-        ACL: 'public-read',
+        ContentType: 'image/png'
       },
     });
 
     await upload.done();
-    
+
     // Return the public URL
     return `https://${process.env.B2_BUCKET_NAME}.${process.env.B2_ENDPOINT}/${filename}`;
   } catch (error) {
