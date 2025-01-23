@@ -1,3 +1,19 @@
+import { config } from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+import { join } from 'path';
+
+// Get the directory path of the current module and project root
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const projectRoot = join(__dirname, '..');
+
+// Load environment variables from .env file in project root
+config({ path: join(projectRoot, '.env') });
+
+// Log env loading for debugging
+console.log('Environment loaded from:', join(projectRoot, '.env'));
+
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
