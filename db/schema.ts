@@ -1,10 +1,18 @@
-import { pgTable, text, serial, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+
+// Define a custom BYTEA type since Drizzle doesn't have a built-in one
+const bytea = customType<{ data: Buffer }>({
+  dataType() {
+    return 'bytea';
+  },
+});
 
 export const stickers = pgTable("stickers", {
   id: serial("id").primaryKey(),
   prompt: text("prompt").notNull(),
-  url: text("url").notNull(),
+  imageData: bytea("image_data").notNull(),
+  contentType: text("content_type").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
