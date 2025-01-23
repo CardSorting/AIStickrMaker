@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { db } from "@db";
 import { stickers } from "@db/schema";
 import { generateImage } from "./lib/openai";
+import { uploadImageToB2 } from "./lib/storage";
 
 export function registerRoutes(app: Express): Server {
   app.post("/api/stickers/generate", async (req, res) => {
@@ -16,15 +17,19 @@ export function registerRoutes(app: Express): Server {
       // Enhance the prompt for sticker-specific generation
       const enhancedPrompt = `Create a cute sticker design of: ${prompt}. Make it suitable for printing as a sticker with a clean background and bold, appealing colors.`;
 
-      const result = await generateImage(enhancedPrompt);
+      // Generate image with DALL-E
+      const dalleResult = await generateImage(enhancedPrompt);
 
-      // Save to database
+      // Upload to B2 and get permanent URL
+      const permanentUrl = await uploadImageToB2(dalleResult.url);
+
+      // Save to database with permanent URL
       await db.insert(stickers).values({
         prompt: prompt,
-        url: result.url,
+        url: permanentUrl,
       });
 
-      res.json(result);
+      res.json({ url: permanentUrl });
     } catch (error) {
       console.error("Sticker generation error:", error instanceof Error ? error.message : String(error));
       res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
