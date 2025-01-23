@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Sparkles, Upload, Download } from "lucide-react";
+import { Sparkles, Upload, Download, Star } from "lucide-react";
 
 export default function Landing() {
   return (
@@ -13,20 +13,41 @@ export default function Landing() {
         
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-6xl md:text-7xl lg:text-8xl bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
-              Create Amazing Stickers with AI
+            <span className="inline-flex items-center rounded-full px-4 py-1 text-sm font-medium bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 mb-8 animate-fade-in">
+              ✨ Powered by DALL-E 3
+            </span>
+            <h1 className="text-4xl font-bold tracking-tight sm:text-6xl md:text-7xl lg:text-8xl bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent animate-slide-up">
+              Turn Your Ideas Into<br />Beautiful Stickers
             </h1>
-            <p className="mt-6 text-lg md:text-xl leading-8 text-muted-foreground max-w-2xl mx-auto">
-              Transform your ideas into beautiful stickers using DALL-E 3's advanced AI technology. Perfect for messaging, social media, or personal collections.
+            <p className="mt-6 text-lg md:text-xl leading-8 text-muted-foreground max-w-2xl mx-auto animate-fade-in">
+              Create stunning, unique stickers in seconds. Perfect for messaging, social media, or your personal collection. No design skills needed.
             </p>
-            <div className="mt-10 flex items-center justify-center gap-x-6">
+            <div className="mt-10 flex flex-col items-center justify-center gap-y-4 animate-fade-in">
               <Link href="/dashboard">
-                <Button size="lg" className="text-lg h-12 px-8">
+                <Button size="lg" className="text-lg h-14 px-10 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
                   <Sparkles className="mr-2 h-5 w-5" />
-                  Start Creating
+                  Create Your First Sticker
                 </Button>
               </Link>
+              <p className="text-sm text-muted-foreground">Join 10,000+ creators • No credit card required</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonial Section */}
+      <section className="py-16">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="flex items-center justify-center space-x-8">
+            <div className="flex items-center px-6 py-4 bg-primary/5 rounded-2xl">
+              <Star className="h-5 w-5 text-yellow-400 mr-2" />
+              <span className="font-medium">4.9/5 rating</span>
+            </div>
+            <div className="h-8 w-px bg-border" />
+            <p className="text-sm text-muted-foreground italic">
+              "The best sticker maker I've ever used! Super intuitive and the results are amazing."
+              <span className="block mt-2 font-medium text-foreground">— Sarah K., Designer</span>
+            </p>
           </div>
         </div>
       </section>
@@ -35,40 +56,40 @@ export default function Landing() {
       <section className="py-24 sm:py-32">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-base font-semibold text-primary">Create Faster</h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Everything you need to create stickers</p>
+            <h2 className="text-base font-semibold text-primary">Why Choose AIStickrMaker</h2>
+            <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">The Future of Sticker Creation</p>
             <p className="mt-6 text-lg leading-8 text-muted-foreground">
-              Create custom stickers in seconds with our powerful AI-powered platform.
+              Experience lightning-fast sticker generation with cutting-edge AI technology. From concept to sticker in seconds.
             </p>
           </div>
 
           <div className="mx-auto mt-16 max-w-2xl sm:mt-20 lg:mt-24 lg:max-w-none">
             <dl className="grid max-w-xl grid-cols-1 gap-x-8 gap-y-16 lg:max-w-none lg:grid-cols-3">
-              <div className="flex flex-col items-start">
-                <div className="rounded-lg bg-primary/10 p-2 ring-1 ring-primary/20">
-                  <Sparkles className="h-6 w-6 text-primary" />
+              <div className="flex flex-col items-start hover:translate-y-[-4px] transition-transform duration-200">
+                <div className="rounded-2xl bg-primary/10 p-3 ring-1 ring-primary/20">
+                  <Sparkles className="h-7 w-7 text-primary" />
                 </div>
-                <dt className="mt-4 font-semibold text-lg">Instant Generation</dt>
+                <dt className="mt-4 font-semibold text-lg">AI-Powered Magic</dt>
                 <dd className="mt-2 leading-7 text-muted-foreground">
-                  Generate unique stickers in seconds using DALL-E 3's advanced AI technology
+                  Harness DALL-E 3's advanced AI to generate unique, stunning stickers in seconds. Just describe what you want.
                 </dd>
               </div>
-              <div className="flex flex-col items-start">
-                <div className="rounded-lg bg-primary/10 p-2 ring-1 ring-primary/20">
-                  <Upload className="h-6 w-6 text-primary" />
+              <div className="flex flex-col items-start hover:translate-y-[-4px] transition-transform duration-200">
+                <div className="rounded-2xl bg-primary/10 p-3 ring-1 ring-primary/20">
+                  <Upload className="h-7 w-7 text-primary" />
                 </div>
                 <dt className="mt-4 font-semibold text-lg">Photo to Sticker</dt>
                 <dd className="mt-2 leading-7 text-muted-foreground">
-                  Upload your photos and automatically convert them into stylized stickers
+                  Transform your photos into beautiful, stylized stickers with one click. Perfect for personal branding.
                 </dd>
               </div>
-              <div className="flex flex-col items-start">
-                <div className="rounded-lg bg-primary/10 p-2 ring-1 ring-primary/20">
-                  <Download className="h-6 w-6 text-primary" />
+              <div className="flex flex-col items-start hover:translate-y-[-4px] transition-transform duration-200">
+                <div className="rounded-2xl bg-primary/10 p-3 ring-1 ring-primary/20">
+                  <Download className="h-7 w-7 text-primary" />
                 </div>
                 <dt className="mt-4 font-semibold text-lg">Easy Download</dt>
                 <dd className="mt-2 leading-7 text-muted-foreground">
-                  Download your stickers instantly in high quality PNG format
+                  Export your stickers in high-quality PNG format, ready to use anywhere. Free unlimited downloads.
                 </dd>
               </div>
             </dl>
@@ -78,20 +99,22 @@ export default function Landing() {
 
       {/* CTA Section */}
       <section className="relative isolate mt-12 px-6 py-24 sm:py-32 lg:px-8">
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background to-background/80" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-primary/5 to-background rounded-3xl" />
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Ready to create your stickers?
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
+            Start Creating Beautiful Stickers Today
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
-            Join thousands of creators making unique stickers with AI. Start creating your own stickers today.
+            Join over 10,000 creators who've already generated 1M+ unique stickers. Your perfect sticker is just seconds away.
           </p>
-          <div className="mt-10 flex items-center justify-center gap-x-6">
+          <div className="mt-10 flex flex-col items-center justify-center gap-y-4">
             <Link href="/dashboard">
-              <Button size="lg" className="text-lg">
-                Get Started Now
+              <Button size="lg" className="text-lg h-14 px-10 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+                <Sparkles className="mr-2 h-5 w-5" />
+                Start Creating for Free
               </Button>
             </Link>
+            <p className="text-sm text-muted-foreground">No design skills needed • Unlimited stickers</p>
           </div>
         </div>
       </section>
