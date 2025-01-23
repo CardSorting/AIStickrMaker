@@ -2,10 +2,59 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { stickers } from "@db/schema";
-import { generateImage } from "./lib/openai";
+import { generateImage, analyzeImage } from "./lib/openai";
 import { desc, eq } from "drizzle-orm";
+import multer from "multer";
+import { Buffer } from "buffer";
+
+// Configure multer for memory storage
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  }
+});
 
 export function registerRoutes(app: Express): Server {
+  app.post("/api/stickers/upload", upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).send("No image file uploaded");
+      }
+
+      // Convert image to base64 for OpenAI Vision API
+      const base64Image = req.file.buffer.toString('base64');
+
+      // Analyze image using OpenAI Vision
+      const generatedPrompt = await analyzeImage(base64Image);
+
+      // Generate sticker using the analyzed prompt
+      const dalleResult = await generateImage(generatedPrompt);
+
+      // Download the generated sticker
+      const imageResponse = await fetch(dalleResult.url);
+      if (!imageResponse.ok) {
+        throw new Error('Failed to download generated image');
+      }
+
+      // Convert to binary data
+      const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+
+      // Save to database
+      const result = await db.insert(stickers).values({
+        prompt: generatedPrompt,
+        imageData: imageBuffer as any,
+        contentType: 'image/png',
+      }).returning({ id: stickers.id });
+
+      // Return URL to access the stored image
+      res.json({ url: `/api/stickers/${result[0].id}/image` });
+    } catch (error) {
+      console.error("Image upload error:", error instanceof Error ? error.message : String(error));
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
   app.post("/api/stickers/generate", async (req, res) => {
     try {
       const { prompt } = req.body;
@@ -14,12 +63,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Prompt is required");
       }
 
-      // Create a more specific and safe prompt for sticker generation
-      const enhancedPrompt = `Create a cute and friendly cartoon sticker illustration of: ${prompt}. The style should be simple, cheerful, and suitable for all ages. Use clean lines, bright colors, and ensure it's appropriate for printing as a sticker with a clear background.`;
-
       try {
         // Generate image with DALL-E
-        const dalleResult = await generateImage(enhancedPrompt);
+        const dalleResult = await generateImage(prompt);
 
         // Download the image from DALL-E
         const imageResponse = await fetch(dalleResult.url);
@@ -78,7 +124,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add endpoint to serve images directly from the database
   app.get("/api/stickers/:id/image", async (req, res) => {
     try {
       const sticker = await db.query.stickers.findFirst({
