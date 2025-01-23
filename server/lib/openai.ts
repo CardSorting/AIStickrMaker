@@ -5,7 +5,7 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function analyzeImage(base64Image: string): Promise<string> {
   const response = await openai.chat.completions.create({
-    model: "gpt-4-vision-preview",
+    model: "gpt-4o",
     messages: [
       {
         role: "user",
@@ -17,7 +17,8 @@ export async function analyzeImage(base64Image: string): Promise<string> {
           {
             type: "image_url",
             image_url: {
-              url: `data:image/jpeg;base64,${base64Image}`
+              url: `data:image/jpeg;base64,${base64Image}`,
+              detail: "high"
             }
           }
         ],
