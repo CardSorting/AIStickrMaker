@@ -1,0 +1,33 @@
+Sticker generation error: Failed to upload image to storage
+7:37:52 PM [express] POST /api/stickers/generate 500 in 12030ms
+Error uploading to B2: InvalidArgument: Unsupported header 'x-amz-checksum-crc32' received for this API call.
+    at throwDefaultError (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:867:20)
+    at /home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:876:5
+    at de_CommandError (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/index.js:4965:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async /home/runner/workspace/node_modules/@smithy/middleware-serde/dist-cjs/index.js:35:20
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/index.js:483:18
+    at async /home/runner/workspace/node_modules/@smithy/middleware-retry/dist-cjs/index.js:321:38
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-flexible-checksums/dist-cjs/index.js:315:18
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/index.js:109:22
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/index.js:136:14
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-logger/dist-cjs/index.js:33:22
+    at async Promise.all (index 0)
+    at async _Upload.__uploadUsingPut (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:260:22)
+    at async _Upload.__doConcurrentUpload (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:334:16)
+    at async Promise.all (index 0)
+    at async _Upload.__doMultipartUpload (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:419:5)
+    at async _Upload.done (/home/runner/workspace/node_modules/@aws-sdk/lib-storage/dist-cjs/index.js:234:12)
+    at async uploadImageToB2 (/home/runner/workspace/server/lib/storage.ts:41:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:25:30) {
+  '$fault': 'client',
+  '$metadata': {
+    httpStatusCode: 400,
+    requestId: '99b93c03ffcc6df3',
+    extendedRequestId: 'aYvAyrzcSOME0WjXoNQU3NGMtOIVh2zTL',
+    cfId: undefined,
+    attempts: 1,
+    totalRetryDelay: 0
+  },
+  Code: 'InvalidArgument'
+}

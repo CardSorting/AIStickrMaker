@@ -2,7 +2,7 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { Readable } from "stream";
 
-// Initialize S3 client with B2 credentials
+// Initialize S3 client with B2 credentials and minimal configuration
 const s3Client = new S3Client({
   endpoint: `https://${process.env.B2_ENDPOINT}`,
   region: "us-east-005",
@@ -10,7 +10,10 @@ const s3Client = new S3Client({
     accessKeyId: process.env.B2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.B2_SECRET_ACCESS_KEY!,
   },
-  forcePathStyle: true, // Required for B2
+  forcePathStyle: true,
+  // Disable features that B2 doesn't support
+  checksumAlgorithm: undefined,
+  useAccelerateEndpoint: false,
 });
 
 export async function uploadImageToB2(imageUrl: string): Promise<string> {
@@ -27,15 +30,18 @@ export async function uploadImageToB2(imageUrl: string): Promise<string> {
     // Generate a unique filename
     const filename = `sticker-${Date.now()}.png`;
 
-    // Upload to B2 with minimal headers
+    // Create upload with minimal configuration
     const upload = new Upload({
       client: s3Client,
       params: {
         Bucket: process.env.B2_BUCKET_NAME!,
         Key: filename,
         Body: stream,
-        ContentType: 'image/png'
+        ContentType: 'image/png',
+        ChecksumAlgorithm: undefined,
       },
+      queueSize: 1, // Reduce complexity by uploading one part at a time
+      partSize: 5 * 1024 * 1024, // 5MB part size
     });
 
     await upload.done();
