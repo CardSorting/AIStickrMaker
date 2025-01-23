@@ -41,7 +41,11 @@ function Router() {
             )}
           </Route>
           <Route path="/sign-in">
-            {() => <SignIn routing="path" path="/sign-in" />}
+            {() => (
+              <div className="flex items-center justify-center h-full pt-8">
+                <SignIn routing="path" path="/sign-in" />
+              </div>
+            )}
           </Route>
           <Route path="/sign-up">
             {() => <SignUp routing="path" path="/sign-up" />}
