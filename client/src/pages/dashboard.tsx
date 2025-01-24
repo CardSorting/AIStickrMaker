@@ -1,31 +1,18 @@
-import { Form } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/api";
-import { Loader2, Download, Sparkles, Upload } from "lucide-react";
+import { Loader2, Download, Upload } from "lucide-react";
 import { useState, useRef } from "react";
 import { useAuth } from "@clerk/clerk-react";
+import { PromptForm } from "@/components/prompt/PromptForm";
 
-type FormData = {
-  prompt: string;
-};
-
-export default function Home() {
+export default function Dashboard() {
   const { toast } = useToast();
   const { isLoaded: isAuthLoaded, isSignedIn, getToken } = useAuth();
   const [selectedSticker, setSelectedSticker] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const form = useForm<FormData>({
-    defaultValues: {
-      prompt: "",
-    },
-  });
-
   const api = useApi();
   
   const { data: recentStickers, refetch: refetchStickers, isError, error, isLoading } = useQuery({
@@ -33,11 +20,9 @@ export default function Home() {
     queryKey: ["/api/stickers/recent"],
     queryFn: () => api.getRecentStickers(),
     retry: (failureCount, error) => {
-      // Don't retry on 401 unauthorized errors
       if (error instanceof Error && error.message.includes('401')) {
         return false;
       }
-      // Retry other errors up to 3 times
       return failureCount < 3;
     },
     refetchOnWindowFocus: false,
@@ -66,7 +51,6 @@ export default function Home() {
     mutationFn: (prompt: string) => api.generateSticker(prompt),
     onSuccess: () => {
       refetchStickers();
-      form.reset();
       toast({
         title: "Sticker generated!",
         description: "Your new sticker is ready to download.",
@@ -80,10 +64,6 @@ export default function Home() {
       });
     },
   });
-
-  const onSubmit = (data: FormData) => {
-    generateMutation.mutate(data.prompt);
-  };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -133,62 +113,45 @@ export default function Home() {
           ) : (
             <Card>
               <CardContent className="pt-6">
-              <div className="flex flex-col gap-4">
-                <div>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    className="hidden"
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                  />
-                  <Button 
-                    className="w-full"
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadMutation.isPending}
-                  >
-                    {uploadMutation.isPending ? (
-                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing Image</>
-                    ) : (
-                      <><Upload className="mr-2 h-4 w-4" /> Upload Photo</>
-                    )}
-                  </Button>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
+                <div className="flex flex-col gap-4">
+                  <div>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                    />
+                    <Button 
+                      className="w-full"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadMutation.isPending}
+                    >
+                      {uploadMutation.isPending ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing Image</>
+                      ) : (
+                        <><Upload className="mr-2 h-4 w-4" /> Upload Photo</>
+                      )}
+                    </Button>
                   </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                      Or
-                    </span>
-                  </div>
-                </div>
 
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="Describe your sticker idea..."
-                        {...form.register("prompt")}
-                        disabled={generateMutation.isPending}
-                      />
-                      <Button 
-                        type="submit" 
-                        disabled={generateMutation.isPending}
-                      >
-                        {generateMutation.isPending ? (
-                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating</>
-                        ) : (
-                          <><Sparkles className="mr-2 h-4 w-4" /> Generate</>
-                        )}
-                      </Button>
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
                     </div>
-                  </form>
-                </Form>
-              </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        Or
+                      </span>
+                    </div>
+                  </div>
+
+                  <PromptForm
+                    onSubmit={(prompt) => generateMutation.mutate(prompt)}
+                    isGenerating={generateMutation.isPending}
+                  />
+                </div>
               </CardContent>
             </Card>
           )}
@@ -213,39 +176,38 @@ export default function Home() {
               <p className="text-muted-foreground mb-4">
                 Generate your first sticker using the form above!
               </p>
-              <Sparkles className="h-8 w-8 mx-auto text-muted-foreground" />
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {recentStickers.map((sticker: { id: string, url: string, prompt: string }) => (
-            <Card 
-              key={sticker.id}
-              className={`cursor-pointer transition-all ${
-                selectedSticker === sticker.url ? 'ring-2 ring-primary' : ''
-              }`}
-              onClick={() => setSelectedSticker(sticker.url)}
-            >
-              <CardContent className="p-4 space-y-2">
-                <img 
-                  src={sticker.url} 
-                  alt={sticker.prompt}
-                  className="w-full h-48 object-cover rounded-lg"
-                />
-                <p className="text-sm text-muted-foreground line-clamp-2">
-                  {sticker.prompt}
-                </p>
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    downloadSticker(sticker.url);
-                  }}
+                <Card 
+                  key={sticker.id}
+                  className={`cursor-pointer transition-all ${
+                    selectedSticker === sticker.url ? 'ring-2 ring-primary' : ''
+                  }`}
+                  onClick={() => setSelectedSticker(sticker.url)}
                 >
-                  <Download className="mr-2 h-4 w-4" /> Download
-                </Button>
-              </CardContent>
-            </Card>
+                  <CardContent className="p-4 space-y-2">
+                    <img 
+                      src={sticker.url} 
+                      alt={sticker.prompt}
+                      className="w-full h-48 object-cover rounded-lg"
+                    />
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {sticker.prompt}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      className="w-full"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        downloadSticker(sticker.url);
+                      }}
+                    >
+                      <Download className="mr-2 h-4 w-4" /> Download
+                    </Button>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           )}
