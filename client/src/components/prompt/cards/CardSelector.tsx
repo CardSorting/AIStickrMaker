@@ -40,16 +40,16 @@ export const CardSelector = ({
           <motion.div
             key={card.id}
             variants={item}
-            className="group relative"
+            className="group relative isolate"
           >
             <button
               type="button"
               onClick={() => onSelect(card)}
               disabled={disabled}
               className={cn(
-                "w-full rounded-lg p-4 text-left transition-all duration-300",
+                "w-full rounded-lg p-4 text-left transition-all duration-300 z-10",
                 "border-2 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-offset-2",
-                "relative overflow-hidden group-hover:scale-[1.02]",
+                "relative overflow-hidden group-hover:scale-[1.02] cursor-pointer",
                 disabled && "opacity-50 cursor-not-allowed hover:scale-100",
                 isSelected
                   ? cn(
@@ -69,14 +69,14 @@ export const CardSelector = ({
               <div className="space-y-3">
                 {card.image && (
                 <div className={cn(
-                  "aspect-square overflow-hidden rounded-md bg-muted",
-                  "transition-transform duration-300 group-hover:scale-[1.02]",
+                  "aspect-square overflow-hidden rounded-md bg-muted relative",
+                  "transition-transform duration-300 group-hover:scale-[1.02] z-0",
                   isSelected && "ring-2 ring-primary ring-offset-2"
                 )}>
                   <img
                     src={card.image}
                     alt={card.label}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                   />
                 </div>
               )}
