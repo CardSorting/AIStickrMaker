@@ -1,4 +1,3 @@
-import { ProgressCircle } from "../ui/progress-circle";
 import { Button } from "@/components/ui/button";
 import { Loader2, Sparkles } from "lucide-react";
 import { CardSelector } from "./cards/CardSelector";
@@ -21,42 +20,24 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
     handleCardSelect,
     getSelectedCard,
     isComplete,
-    completionProgress,
     promptText
   } = useCardSelector({ form });
 
   return (
     <div className="space-y-8">
       {/* Preview & Progress */}
-      <div className="p-6 bg-card rounded-lg shadow-sm border relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/5 opacity-50" />
+      <div className="p-8 bg-card rounded-xl shadow-md border relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10 opacity-60" />
         <div className="relative">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="flex-1">
-              <ProgressCircle 
-                value={completionProgress}
-                size="lg"
-                className={cn(
-                  "transition-all duration-500",
-                  isComplete && "animate-pulse"
-                )}
-              >
-                <div className="text-center">
-                  <div className="text-2xl font-semibold">
-                    {Math.round(completionProgress)}%
-                  </div>
-                  <div className="text-xs text-muted-foreground">Complete</div>
-                </div>
-              </ProgressCircle>
-            </div>
-            <div className="flex-[2]">
-              <h3 className="font-semibold mb-1">{activeSection.title}</h3>
-              <p className="text-sm text-muted-foreground">{activeSection.description}</p>
-            </div>
+          <div className="mb-6">
+            <h3 className="text-xl font-semibold tracking-tight mb-2">{activeSection.title}</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">{activeSection.description}</p>
           </div>
 
-          <div className="relative bg-muted/50 rounded-lg p-4 text-muted-foreground">
-            <p className="text-sm leading-relaxed">
+          <div className="relative bg-background/90 backdrop-blur-sm rounded-lg p-8 text-foreground shadow-md border border-primary/10">
+            <div className="absolute -inset-[1px] bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-lg -z-10" />
+            <h4 className="text-sm font-medium text-primary/60 mb-4 uppercase tracking-wider">Prompt Preview</h4>
+            <p className="text-lg leading-relaxed font-medium">
               {promptText}
             </p>
           </div>
@@ -73,9 +54,9 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
           transition={{ duration: 0.2 }}
           className="space-y-6"
         >
-          <div>
-            <h3 className="text-lg font-semibold mb-1">{activeField.label}</h3>
-            <p className="text-sm text-muted-foreground">{activeField.description}</p>
+          <div className="bg-card p-8 rounded-lg border shadow-sm">
+            <h3 className="text-xl font-semibold mb-3 tracking-tight">{activeField.label}</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">{activeField.description}</p>
           </div>
 
           <CardSelector
@@ -92,10 +73,7 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
       <Button 
         type="submit" 
         size="lg"
-        className={cn(
-          "w-full transition-all duration-500",
-          isComplete && "animate-pulse"
-        )}
+        className="w-full transition-all duration-500 text-lg py-6"
         disabled={isGenerating || !isComplete}
         onClick={onSubmit}
       >
