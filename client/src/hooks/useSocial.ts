@@ -22,6 +22,8 @@ export function useSocial(profileUserId?: string) {
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
     queryFn: () => api.getProfile(profileUserId || currentUserId!),
     enabled: !!currentUserId && (!!profileUserId || !!currentUserId),
+    refetchInterval: false,
+    staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
   // Get recent stickers
@@ -31,11 +33,11 @@ export function useSocial(profileUserId?: string) {
     error: recentError,
     refetch: refetchRecent
   } = useQuery<RecentStickersResponse>({
-    queryKey: ["/api/stickers/recent", Date.now()],
+    queryKey: ["/api/stickers/recent"],
     queryFn: () => api.getRecentStickers(),
     enabled: !!currentUserId,
-    staleTime: 0,
-    gcTime: 0,
+    refetchInterval: false,
+    staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
   // Update profile mutation
