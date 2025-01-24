@@ -10,6 +10,7 @@ interface CardProps {
   onClick: () => void;
   disabled?: boolean;
   theme: SectionTheme;
+  noAnimation?: boolean;
 }
 
 export const Card = ({
@@ -18,6 +19,7 @@ export const Card = ({
   onClick,
   disabled = false,
   theme,
+  noAnimation = false
 }: CardProps) => {
   return (
     <button
@@ -30,33 +32,40 @@ export const Card = ({
       }}
       disabled={disabled}
       className={cn(
-        cardStyles.base,
-        !disabled && cardStyles.interactive,
+        // Base styles without transitions
+        "w-full rounded-lg p-4 text-left border-2 cursor-pointer select-none outline-none block overflow-hidden",
+        // Only apply interactive animations if not disabled and animations are enabled
+        !disabled && !noAnimation && cardStyles.interactive,
         disabled && cardStyles.disabled,
         isSelected
           ? cn(
-              cardStyles.selected,
+              "border-primary shadow-lg shadow-primary/20 bg-gradient-to-br from-primary/10 to-secondary/10",
               theme.colors.text.base,
               theme.segment.selected
             )
           : cn(
-              cardStyles.unselected,
+              "border-muted/50 bg-card",
+              !noAnimation && "hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/5 hover:to-secondary/5",
               theme.colors.text.base,
-              theme.segment.hover
+              !noAnimation && theme.segment.hover
             )
       )}
     >
       <div className="relative z-10 space-y-3">
         {card.image && (
           <div className={cn(
-            cardStyles.imageContainer,
-            isSelected && cardStyles.selectedImage
+            "aspect-square overflow-hidden rounded-md bg-muted relative select-none",
+            !noAnimation && "transition-transform duration-300 group-hover:scale-[1.02]",
+            isSelected && "ring-2 ring-primary ring-offset-2"
           )}>
             <img
               src={card.image}
               alt={card.label}
               draggable={false}
-              className={cardStyles.image}
+              className={cn(
+                "w-full h-full object-cover pointer-events-none select-none",
+                !noAnimation && "transition-transform duration-300 group-hover:scale-105"
+              )}
               loading="lazy"
             />
           </div>
@@ -71,7 +80,10 @@ export const Card = ({
             </p>
             {isSelected && (
               <CheckCircle2 
-                className={cardStyles.checkIcon}
+                className={cn(
+                  "w-5 h-5 ml-2 text-primary",
+                  !noAnimation && "animate-in fade-in zoom-in drop-shadow-glow"
+                )}
                 aria-hidden="true"
               />
             )}

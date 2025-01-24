@@ -9,15 +9,13 @@ export const CardSelector = ({
   theme,
   animate = true
 }: CardSelectorProps) => {
-  // Get section and field index from card id to determine if it's the final card
-  const cardSection = selectedCard?.id?.split('-')[0];
-  const isLastField = cardSection === 'background';
+  // Disable animations for background section
+  const isBackgroundSection = cards.some(card => card.id.startsWith('background-'));
 
   return (
     <AnimatedCardGrid>
       {cards.map((card) => {
-        // Disable animations for the final card selection
-        const shouldAnimate = animate && (!isLastField || card.id !== selectedCard?.id);
+        const shouldAnimate = animate && !isBackgroundSection;
         
         return (
           <AnimatedCard
@@ -28,7 +26,7 @@ export const CardSelector = ({
             disabled={disabled}
             theme={theme}
             variant={shouldAnimate ? "item" : undefined}
-            noAnimation={isLastField}
+            noAnimation={isBackgroundSection}
           />
         );
       })}
