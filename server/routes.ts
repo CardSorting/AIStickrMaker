@@ -227,7 +227,11 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/profile/:userId", ...requireAuth, async (req: AuthRequest, res) => {
     try {
-      const targetUserUUID = req.params.userId;
+      // Check if the userId is a Clerk ID (starts with "user_") or UUID
+      const isClerkId = req.params.userId.startsWith('user_');
+      const targetUserUUID = isClerkId 
+        ? await getUserUUID(req.params.userId)
+        : req.params.userId;
       const currentUserUUID = await getUserUUID(req.auth!.userId);
 
       // Get user profile with stats
@@ -315,7 +319,10 @@ export function registerRoutes(app: Express): Server {
 
   app.post("/api/follow/:userId", ...requireAuth, async (req: AuthRequest, res) => {
     try {
-      const targetUserUUID = req.params.userId;
+      const isClerkId = req.params.userId.startsWith('user_');
+      const targetUserUUID = isClerkId 
+        ? await getUserUUID(req.params.userId)
+        : req.params.userId;
       const currentUserUUID = await getUserUUID(req.auth!.userId);
 
       if (targetUserUUID === currentUserUUID) {
@@ -338,7 +345,10 @@ export function registerRoutes(app: Express): Server {
 
   app.delete("/api/follow/:userId", ...requireAuth, async (req: AuthRequest, res) => {
     try {
-      const targetUserUUID = req.params.userId;
+      const isClerkId = req.params.userId.startsWith('user_');
+      const targetUserUUID = isClerkId 
+        ? await getUserUUID(req.params.userId)
+        : req.params.userId;
       const currentUserUUID = await getUserUUID(req.auth!.userId);
 
       await db.delete(follows)
