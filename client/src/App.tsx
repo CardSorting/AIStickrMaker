@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Landing from "@/pages/landing";
+import Profile from "@/pages/profile";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ClerkProvider, SignIn, SignUp, RedirectToSignIn, SignedIn, SignedOut } from "@clerk/clerk-react";
@@ -37,6 +38,13 @@ function Router() {
             {() => (
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path="/profile/:userId">
+            {() => (
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             )}
           </Route>

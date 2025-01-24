@@ -7,7 +7,6 @@ import { Loader2, Upload } from "lucide-react";
 import { useRef } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import { PromptForm } from "@/components/prompt/PromptForm";
-import { ProfileHeader } from "@/components/social/ProfileHeader";
 import { StickerGrid } from "@/components/social/StickerGrid";
 import { useSocial } from "@/hooks/useSocial";
 
@@ -106,9 +105,6 @@ export default function Dashboard() {
           </Card>
         ) : (
           <div className="space-y-8">
-            {/* Profile Section */}
-            <ProfileHeader userId={userId!} isOwnProfile />
-
             {/* Sticker Creation Section */}
             <Card>
               <CardContent className="pt-6">
