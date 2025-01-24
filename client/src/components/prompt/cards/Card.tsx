@@ -26,8 +26,11 @@ export const Card = ({
       type="button"
       onClick={(e) => {
         e.stopPropagation();
+        console.log('Card clicked:', card.id, card.value);
         if (!disabled) {
+          console.log('Calling onClick handler');
           onClick();
+          console.log('onClick handler called');
         }
       }}
       disabled={disabled}

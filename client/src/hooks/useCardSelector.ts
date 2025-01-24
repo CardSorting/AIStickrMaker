@@ -18,7 +18,33 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
   const activeField = activeSection.fields[activeFieldIndex];
 
   const handleCardSelect = useCallback((card: PromptCard) => {
-    // Set the form value and trigger a re-render
+    const isBackgroundField = activeField.key === 'background';
+
+    // For background field, set immediately and return
+    if (isBackgroundField) {
+      console.log('Background field selected:', card.value);
+      
+      // Force synchronous update for background field
+      form.setValue(activeField.key, card.value, {
+        shouldValidate: true,
+        shouldDirty: true,
+        shouldTouch: true
+      });
+
+      // Verify value was set
+      const newValue = form.getValues(activeField.key);
+      console.log('New form value:', newValue);
+      console.log('Form values:', form.getValues());
+
+      // Trigger immediate validation and update
+      form.trigger(activeField.key).then(() => {
+        console.log('Form triggered, current values:', form.getValues());
+      });
+
+      return;
+    }
+
+    // For non-background fields, proceed with normal flow
     form.setValue(activeField.key, card.value, {
       shouldValidate: true,
       shouldDirty: true,
@@ -28,12 +54,6 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
     const currentSectionIndex = promptSections.findIndex(s => s.title === activeSection.title);
     const isLastField = activeFieldIndex === activeSection.fields.length - 1;
     const isLastSection = currentSectionIndex === promptSections.length - 1;
-    const isBackgroundField = activeField.key === 'background';
-
-    // For the background field, set value without delay or transition
-    if (isBackgroundField) {
-      return;
-    }
 
     // For other fields, use a delay before transition
     const timer = setTimeout(() => {
