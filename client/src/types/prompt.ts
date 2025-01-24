@@ -18,12 +18,12 @@ export interface PromptOption {
 }
 
 export interface PromptBuilderConfig {
-  characters: PromptOption[];
-  expressions: PromptOption[];
-  accessories: PromptOption[];
+  character: PromptOption[];
+  expression: PromptOption[];
+  accessory: PromptOption[];
   details: PromptOption[];
-  moods: PromptOption[];
-  styles: PromptOption[];
-  colorSchemes: PromptOption[];
-  backgrounds: PromptOption[];
+  mood: PromptOption[];
+  style: PromptOption[];
+  colorScheme: PromptOption[];
+  background: PromptOption[];
 }

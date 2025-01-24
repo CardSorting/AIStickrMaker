@@ -7,12 +7,13 @@ interface PromptBuilderSelectProps {
   options: PromptOption[];
   onValueChange: (value: string) => void;
   disabled?: boolean;
+  value?: string;
 }
 
 export const PromptBuilderSelect = forwardRef<HTMLButtonElement, PromptBuilderSelectProps>(
-  ({ placeholder, options, onValueChange, disabled = false }, ref) => {
+  ({ placeholder, options, onValueChange, disabled = false, value }, ref) => {
     return (
-      <Select onValueChange={onValueChange} disabled={disabled}>
+      <Select onValueChange={onValueChange} disabled={disabled} value={value}>
         <SelectTrigger ref={ref}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>

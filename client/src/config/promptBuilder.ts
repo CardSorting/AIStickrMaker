@@ -1,60 +1,100 @@
 import { PromptBuilderConfig } from "@/types/prompt";
 
 export const promptBuilderConfig: PromptBuilderConfig = {
-  characters: [
+  character: [
     { value: "cute cat", label: "Cute Cat" },
     { value: "friendly dragon", label: "Friendly Dragon" },
-    { value: "space alien", label: "Space Alien" },
-    { value: "wise owl", label: "Wise Owl" },
-    { value: "playful dog", label: "Playful Dog" },
+    { value: "kawaii bunny", label: "Kawaii Bunny" },
+    { value: "chibi panda", label: "Chibi Panda" },
+    { value: "playful puppy", label: "Playful Puppy" },
+    { value: "magical unicorn", label: "Magical Unicorn" },
+    { value: "baby owl", label: "Baby Owl" },
+    { value: "tiny fox", label: "Tiny Fox" },
+    { value: "robot companion", label: "Robot Companion" },
+    { value: "space alien", label: "Space Alien" }
   ],
-  expressions: [
-    { value: "happy", label: "Happy" },
-    { value: "excited", label: "Excited" },
-    { value: "surprised", label: "Surprised" },
-    { value: "sleepy", label: "Sleepy" },
-    { value: "silly", label: "Silly" },
+  expression: [
+    { value: "joyful smile", label: "Joyful Smile" },
+    { value: "excited grin", label: "Excited Grin" },
+    { value: "curious look", label: "Curious Look" },
+    { value: "sleepy yawn", label: "Sleepy Yawn" },
+    { value: "silly face", label: "Silly Face" },
+    { value: "gentle smile", label: "Gentle Smile" },
+    { value: "surprised gasp", label: "Surprised Gasp" },
+    { value: "playful wink", label: "Playful Wink" },
+    { value: "loving gaze", label: "Loving Gaze" },
+    { value: "mischievous smirk", label: "Mischievous Smirk" }
   ],
-  accessories: [
+  accessory: [
     { value: "tiny crown", label: "Tiny Crown" },
-    { value: "cool sunglasses", label: "Cool Sunglasses" },
-    { value: "bow tie", label: "Bow Tie" },
-    { value: "wizard hat", label: "Wizard Hat" },
+    { value: "heart-shaped sunglasses", label: "Heart Sunglasses" },
+    { value: "rainbow bow tie", label: "Rainbow Bow Tie" },
+    { value: "star-studded hat", label: "Star Hat" },
+    { value: "crystal necklace", label: "Crystal Necklace" },
     { value: "flower crown", label: "Flower Crown" },
+    { value: "cozy scarf", label: "Cozy Scarf" },
+    { value: "magical wand", label: "Magical Wand" },
+    { value: "butterfly hair clip", label: "Butterfly Clip" },
+    { value: "tech gadget", label: "Tech Gadget" }
   ],
   details: [
-    { value: "sparkles and stars", label: "Sparkles and Stars" },
-    { value: "floating hearts", label: "Floating Hearts" },
-    { value: "music notes", label: "Music Notes" },
-    { value: "swirling clouds", label: "Swirling Clouds" },
-    { value: "rainbow bubbles", label: "Rainbow Bubbles" },
+    { value: "sparkling stars and hearts", label: "Stars & Hearts" },
+    { value: "floating bubbles", label: "Floating Bubbles" },
+    { value: "glowing fireflies", label: "Glowing Fireflies" },
+    { value: "rainbow trails", label: "Rainbow Trails" },
+    { value: "swirling music notes", label: "Music Notes" },
+    { value: "dancing butterflies", label: "Dancing Butterflies" },
+    { value: "magical sparkles", label: "Magical Sparkles" },
+    { value: "cosmic swirls", label: "Cosmic Swirls" },
+    { value: "falling petals", label: "Falling Petals" },
+    { value: "twinkling lights", label: "Twinkling Lights" }
   ],
-  moods: [
-    { value: "joyful mood", label: "Joyful Mood" },
+  mood: [
     { value: "playful energy", label: "Playful Energy" },
-    { value: "peaceful vibe", label: "Peaceful Vibe" },
-    { value: "magical atmosphere", label: "Magical Atmosphere" },
-    { value: "cozy feeling", label: "Cozy Feeling" },
+    { value: "cozy comfort", label: "Cozy Comfort" },
+    { value: "magical wonder", label: "Magical Wonder" },
+    { value: "happy vibes", label: "Happy Vibes" },
+    { value: "dreamy atmosphere", label: "Dreamy Atmosphere" },
+    { value: "adventurous spirit", label: "Adventurous Spirit" },
+    { value: "gentle warmth", label: "Gentle Warmth" },
+    { value: "enchanted moment", label: "Enchanted Moment" },
+    { value: "peaceful serenity", label: "Peaceful Serenity" },
+    { value: "whimsical fun", label: "Whimsical Fun" }
   ],
-  styles: [
-    { value: "kawaii", label: "Kawaii" },
-    { value: "watercolor", label: "Watercolor" },
-    { value: "pixel art", label: "Pixel Art" },
-    { value: "hand-drawn", label: "Hand-drawn" },
-    { value: "minimal", label: "Minimal" },
+  style: [
+    { value: "kawaii chibi", label: "Kawaii Chibi" },
+    { value: "soft watercolor", label: "Soft Watercolor" },
+    { value: "cute pixel art", label: "Cute Pixel Art" },
+    { value: "pastel doodle", label: "Pastel Doodle" },
+    { value: "anime inspired", label: "Anime Inspired" },
+    { value: "hand-drawn cartoon", label: "Hand-drawn Cartoon" },
+    { value: "minimalist line art", label: "Minimalist Line Art" },
+    { value: "paper cut-out", label: "Paper Cut-out" },
+    { value: "3D cartoon", label: "3D Cartoon" },
+    { value: "comic book", label: "Comic Book" }
   ],
-  colorSchemes: [
-    { value: "pastel colors", label: "Pastel Colors" },
-    { value: "vibrant neons", label: "Vibrant Neons" },
-    { value: "soft earth tones", label: "Soft Earth Tones" },
-    { value: "monochromatic blues", label: "Monochromatic Blues" },
-    { value: "rainbow gradient", label: "Rainbow Gradient" },
+  colorScheme: [
+    { value: "soft pastel rainbow", label: "Pastel Rainbow" },
+    { value: "cotton candy pink and blue", label: "Cotton Candy" },
+    { value: "magical purple and gold", label: "Magical Purple & Gold" },
+    { value: "mint and coral", label: "Mint & Coral" },
+    { value: "dreamy lavender and yellow", label: "Lavender & Yellow" },
+    { value: "neon pop art", label: "Neon Pop" },
+    { value: "sunset oranges and pinks", label: "Sunset Vibes" },
+    { value: "ocean blues and teals", label: "Ocean Tones" },
+    { value: "forest greens and browns", label: "Forest Palette" },
+    { value: "monochromatic pastels", label: "Mono Pastels" }
   ],
-  backgrounds: [
-    { value: "simple white background", label: "Simple White" },
-    { value: "soft gradient background", label: "Soft Gradient" },
-    { value: "pastel pink background", label: "Pastel Pink" },
-    { value: "light blue background", label: "Light Blue" },
-    { value: "mint green background", label: "Mint Green" },
-  ],
+  background: [
+    { value: "sparkly gradient background", label: "Sparkly Gradient" },
+    { value: "fluffy cloud background", label: "Fluffy Clouds" },
+    { value: "starry night background", label: "Starry Night" },
+    { value: "candy dots pattern background", label: "Candy Dots" },
+    { value: "rainbow swirl background", label: "Rainbow Swirl" },
+    { value: "soft watercolor wash background", label: "Watercolor Wash" },
+    { value: "geometric pattern background", label: "Geometric Pattern" },
+    { value: "bubble pattern background", label: "Bubble Pattern" },
+    { value: "confetti burst background", label: "Confetti Burst" },
+    { value: "simple solid color background", label: "Simple Solid" }
+  ]
 };

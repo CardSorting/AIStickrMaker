@@ -3,9 +3,11 @@ import { PromptFormData } from "@/types/prompt";
 import { promptBuilderConfig } from "@/config/promptBuilder";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRef } from "react";
+import { Progress } from "@/components/ui/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface PromptBuilderProps {
   form: UseFormReturn<PromptFormData>;
@@ -17,34 +19,85 @@ interface SelectRefs {
   [key: string]: HTMLButtonElement | null;
 }
 
+type ConfigKey = keyof typeof promptBuilderConfig;
+
 export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderProps) => {
   const values = form.watch();
   const selectRefs = useRef<SelectRefs>({});
+
+  const getCompletionProgress = () => {
+    const totalFields = Object.keys(values).length - 1; // Exclude 'prompt' field
+    const filledFields = Object.entries(values).filter(([key, value]) => key !== 'prompt' && value).length;
+    return (filledFields / totalFields) * 100;
+  };
   
-  const renderPromptSegment = (field: keyof PromptFormData, value: string | undefined, placeholder: string) => (
-    <span 
-      className={cn(
-        "px-1 py-0.5 rounded mx-1 font-medium",
-        value 
-          ? "bg-primary/20 text-primary" 
-          : "bg-muted text-muted-foreground cursor-pointer hover:bg-muted/80"
-      )}
-      onClick={() => selectRefs.current[field]?.click()}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          selectRefs.current[field]?.click();
-        }
-      }}
-    >
-      {value || placeholder}
-    </span>
-  );
+  const renderPromptSegment = (field: keyof PromptFormData, value: string | undefined, placeholder: string) => {
+    const isSelected = Boolean(value);
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span 
+            className={cn(
+              "px-2 py-1 rounded-md mx-1 font-medium transition-all duration-200",
+              isSelected 
+                ? "bg-primary/20 text-primary ring-2 ring-primary/20" 
+                : "bg-muted text-muted-foreground cursor-pointer hover:bg-muted/80 hover:scale-105"
+            )}
+            onClick={() => selectRefs.current[field]?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                selectRefs.current[field]?.click();
+              }
+            }}
+          >
+            {value || placeholder}
+            {isSelected && <CheckCircle2 className="inline-block ml-1 w-4 h-4" />}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>Click to {isSelected ? "change" : "select"} {field.replace(/([A-Z])/g, " $1").toLowerCase()}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  const sections = [
+    {
+      title: "Character Creation",
+      fields: [
+        { key: "character" as keyof PromptFormData, label: "Character or Creature" },
+        { key: "expression" as keyof PromptFormData, label: "Facial Expression" },
+        { key: "accessory" as keyof PromptFormData, label: "Signature Accessory" }
+      ]
+    },
+    {
+      title: "Visual Elements",
+      fields: [
+        { key: "details" as keyof PromptFormData, label: "Visual Details" },
+        { key: "mood" as keyof PromptFormData, label: "Mood or Reaction" }
+      ]
+    },
+    {
+      title: "Art Style & Colors",
+      fields: [
+        { key: "style" as keyof PromptFormData, label: "Art Style" },
+        { key: "colorScheme" as keyof PromptFormData, label: "Color Scheme" },
+        { key: "background" as keyof PromptFormData, label: "Background" }
+      ]
+    }
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="p-4 bg-muted/30 rounded-lg">
+    <div className="space-y-8">
+      <div className="p-6 bg-card rounded-lg shadow-sm border">
+        <div className="flex items-center gap-4 mb-4">
+          <Progress value={getCompletionProgress()} className="h-2" />
+          <span className="text-sm text-muted-foreground whitespace-nowrap">
+            {Math.round(getCompletionProgress())}% complete
+          </span>
+        </div>
         <p className="text-lg leading-relaxed text-center">
           Create a sticker headshot of a
           {renderPromptSegment("character", values.character, "[character]")}
@@ -66,79 +119,36 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.character = el}
-          placeholder="Character or Creature"
-          options={promptBuilderConfig.characters}
-          onValueChange={(value) => form.setValue("character", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.expression = el}
-          placeholder="Facial Expression"
-          options={promptBuilderConfig.expressions}
-          onValueChange={(value) => form.setValue("expression", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.accessory = el}
-          placeholder="Signature Accessory"
-          options={promptBuilderConfig.accessories}
-          onValueChange={(value) => form.setValue("accessory", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.details = el}
-          placeholder="Visual Details"
-          options={promptBuilderConfig.details}
-          onValueChange={(value) => form.setValue("details", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.mood = el}
-          placeholder="Mood or Reaction"
-          options={promptBuilderConfig.moods}
-          onValueChange={(value) => form.setValue("mood", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.style = el}
-          placeholder="Art Style"
-          options={promptBuilderConfig.styles}
-          onValueChange={(value) => form.setValue("style", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.colorScheme = el}
-          placeholder="Color Scheme"
-          options={promptBuilderConfig.colorSchemes}
-          onValueChange={(value) => form.setValue("colorScheme", value)}
-          disabled={isGenerating}
-        />
-
-        <PromptBuilderSelect
-          ref={(el) => selectRefs.current.background = el}
-          placeholder="Background"
-          options={promptBuilderConfig.backgrounds}
-          onValueChange={(value) => form.setValue("background", value)}
-          disabled={isGenerating}
-        />
+      <div className="space-y-8">
+        {sections.map((section) => (
+          <div key={section.title} className="space-y-4">
+            <h3 className="text-lg font-semibold text-primary/80">{section.title}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {section.fields.map((field) => (
+                <PromptBuilderSelect
+                  key={field.key}
+                  ref={(el) => selectRefs.current[field.key] = el}
+                  placeholder={field.label}
+                  options={promptBuilderConfig[field.key as ConfigKey]}
+                  onValueChange={(value) => form.setValue(field.key, value)}
+                  disabled={isGenerating}
+                  value={values[field.key]}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
 
         <Button 
           type="submit" 
-          className="md:col-span-2"
-          disabled={isGenerating}
+          className="w-full"
+          disabled={isGenerating || getCompletionProgress() < 100}
           onClick={onSubmit}
         >
           {isGenerating ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating</>
+          ) : getCompletionProgress() < 100 ? (
+            "Complete all fields to generate"
           ) : (
             <><Sparkles className="mr-2 h-4 w-4" /> Generate Sticker</>
           )}
