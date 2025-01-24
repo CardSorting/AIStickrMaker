@@ -17,8 +17,16 @@ console.log('Environment loaded from:', join(projectRoot, '.env'));
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { createSecurityModule } from "./modules/SecurityModule";
 
 const app = express();
+
+// Create security module with current environment
+const securityModule = createSecurityModule(app.get('env'));
+
+// Apply security middleware early in the chain
+app.use(securityModule.getCSPMiddleware());
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
