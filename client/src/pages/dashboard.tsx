@@ -4,7 +4,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { useApi } from "@/lib/api";
 import { Loader2, Upload } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
+import { useStickerGeneration } from "@/hooks/useStickerGeneration";
 import { useAuth } from "@clerk/clerk-react";
 import { PromptForm } from "@/components/prompt/PromptForm";
 import { StickerGrid } from "@/components/social/StickerGrid";
@@ -41,23 +42,36 @@ export default function Dashboard() {
     },
   });
 
-  const generateMutation = useMutation({
-    mutationFn: (prompt: string) => api.generateSticker(prompt),
-    onSuccess: () => {
-      refetchRecent();
+  const {
+    generateSticker,
+    status,
+    statusMessage,
+    progress,
+    error: generationError,
+    isGenerating
+  } = useStickerGeneration();
+
+  // Show toast on error
+  useEffect(() => {
+    if (generationError) {
+      toast({
+        title: "Error",
+        description: generationError instanceof Error ? generationError.message : "Failed to generate sticker",
+        variant: "destructive",
+      });
+    }
+  }, [generationError, toast]);
+
+  // Show toast on completion
+  useEffect(() => {
+    if (status === "completed") {
       toast({
         title: "Sticker generated!",
         description: "Your new sticker is ready to download.",
       });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
+      refetchRecent();
+    }
+  }, [status, toast, refetchRecent]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -142,10 +156,27 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  <PromptForm
-                    onSubmit={(prompt) => generateMutation.mutate(prompt)}
-                    isGenerating={generateMutation.isPending}
-                  />
+                  <div className="space-y-4">
+                    <PromptForm
+                      onSubmit={generateSticker}
+                      isGenerating={isGenerating}
+                    />
+                    
+                    {isGenerating && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">{statusMessage}</span>
+                          <span className="text-muted-foreground">{progress}%</span>
+                        </div>
+                        <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-primary transition-all duration-500 ease-out"
+                            style={{ width: `${progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>

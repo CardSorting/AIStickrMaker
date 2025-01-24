@@ -100,6 +100,11 @@ export async function unlikeSticker(stickerId: string, token?: string) {
   return response.json();
 }
 
+export async function getJobStatus(jobId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/stickers/job/${jobId}`, {}, { token });
+  return response.json();
+}
+
 // Hook for components to use the API with auth
 export function useApi() {
   const { getToken } = useAuth();
@@ -149,6 +154,11 @@ export function useApi() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required');
       return unlikeSticker(stickerId, token);
+    },
+    getJobStatus: async (jobId: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return getJobStatus(jobId, token);
     },
   };
 }
