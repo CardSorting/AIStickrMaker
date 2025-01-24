@@ -13,7 +13,7 @@ export const CardSelector = ({
   const isBackgroundSection = cards.some(card => card.id.startsWith('background-'));
 
   return (
-    <AnimatedCardGrid>
+    <AnimatedCardGrid noAnimation={isBackgroundSection}>
       {cards.map((card) => {
         const shouldAnimate = animate && !isBackgroundSection;
         
