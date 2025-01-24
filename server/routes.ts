@@ -264,7 +264,7 @@ export function registerRoutes(app: Express): Server {
 
       // Get user profile with stats
       const userProfile = await db.transaction(async (tx) => {
-        const profile = await tx.query.profiles.findFirst({
+        let profile = await tx.query.profiles.findFirst({
           where: eq(profiles.userId, targetUserUUID),
           with: {
             user: {
@@ -275,8 +275,37 @@ export function registerRoutes(app: Express): Server {
           }
         });
 
+        // If no profile exists, create a default one
         if (!profile) {
-          throw new Error("Profile not found");
+          console.log(`No profile found for user ${targetUserUUID}, creating default profile`);
+          
+          // Get the username for the profile
+          const user = await tx.query.users.findFirst({
+            where: eq(users.id, targetUserUUID),
+            columns: {
+              username: true
+            }
+          });
+          
+          if (!user) {
+            throw new Error("User not found"); // This shouldn't happen due to earlier checks
+          }
+
+          // Create default profile
+          const [newProfile] = await tx.insert(profiles)
+            .values({
+              userId: targetUserUUID,
+              bio: "", // Default empty bio
+              avatarUrl: "", // Default empty avatar URL
+            })
+            .returning();
+
+          profile = {
+            ...newProfile,
+            user: {
+              username: user.username
+            }
+          };
         }
 
         // Get follower/following counts
