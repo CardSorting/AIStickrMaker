@@ -1,10 +1,11 @@
-import { Link } from "wouter";
+import { Link, useRoute } from "wouter";
 import { Button } from "./ui/button";
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "./ui/navigation-menu";
 import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/clerk-react";
 
 export function Header() {
   const { user } = useUser();
+  const [isDashboard] = useRoute("/dashboard");
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -19,15 +20,17 @@ export function Header() {
 
         <NavigationMenu className="hidden md:flex">
           <NavigationMenuList>
-            <NavigationMenuItem>
-              <Link href="/">
-                <NavigationMenuLink asChild>
-                  <div className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
-                    Home
-                  </div>
-                </NavigationMenuLink>
-              </Link>
-            </NavigationMenuItem>
+            {!isDashboard && (
+              <NavigationMenuItem>
+                <Link href="/">
+                  <NavigationMenuLink asChild>
+                    <div className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                      Home
+                    </div>
+                  </NavigationMenuLink>
+                </Link>
+              </NavigationMenuItem>
+            )}
             <SignedIn>
               <NavigationMenuItem>
                 <Link href="/dashboard">

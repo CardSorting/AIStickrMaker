@@ -44,46 +44,80 @@ export function useStickerGeneration() {
     enabled: !!activeJobId,
     refetchInterval: (query: Query<JobStatus, Error>) => {
       const data = query.state.data;
+      
+      // Stop polling for terminal states
       if (!data || ["completed", "failed"].includes(data.state)) {
         return false;
       }
-      return 1000; // Poll every second for active jobs
+
+      // Calculate backoff based on attempts and progress
+      const attempts = query.state.dataUpdateCount || 0;
+      const baseInterval = 1000; // Start with 1 second
+      const maxInterval = 5000; // Cap at 5 seconds
+      
+      // Exponential backoff with progress-based adjustment
+      let interval = Math.min(
+        baseInterval * Math.pow(1.5, Math.floor(attempts / 3)), // Increase interval every 3 attempts
+        maxInterval
+      );
+
+      // Adjust interval based on progress
+      if (data.progress >= 75) {
+        interval = Math.max(interval / 2, baseInterval); // Speed up polling in final stages
+      } else if (data.progress <= 25) {
+        interval = Math.min(interval * 1.5, maxInterval); // Slow down polling in early stages
+      }
+
+      return interval;
     },
     retry: false,
   });
 
-  // Clear active job when completed or failed
+  // Handle job completion and cleanup
   useEffect(() => {
     if (jobStatus?.state === "completed" || jobStatus?.state === "failed") {
+      // Clear active job
       setActiveJobId(null);
+      
+      // Invalidate recent stickers query to show new sticker
+      if (jobStatus.state === "completed") {
+        queryClient.invalidateQueries({ queryKey: ["/api/stickers/recent"] });
+      }
+      
+      // Clear job status from cache after delay
+      setTimeout(() => {
+        queryClient.removeQueries({ queryKey: ["jobStatus", activeJobId] });
+      }, 5000); // Clear after 5 seconds
     }
-  }, [jobStatus?.state]);
+  }, [jobStatus?.state, activeJobId, queryClient]);
 
-  // Compute overall status and progress
+  // Enhanced status computation with error handling
   const status = jobStatus?.state || (generateMutation.isPending ? "pending" : "idle");
   const progress = jobStatus?.progress || 0;
   const error = generateMutation.error || jobError;
   const isLoading = generateMutation.isPending || isLoadingStatus;
+  const hasError = !!error || jobStatus?.state === "failed";
 
-  // Helper function to get human-readable status
+  // Enhanced status message with more detail
   const getStatusMessage = () => {
     switch (status) {
       case "pending":
-        return "Initializing...";
+        return "Initializing sticker generation...";
       case "active":
-        if (progress === 25) return "Generating image...";
-        if (progress === 50) return "Downloading image...";
-        if (progress === 75) return "Uploading image...";
-        if (progress === 90) return "Finalizing...";
-        return "Processing...";
+        if (progress === 25) return "Creating your sticker with AI...";
+        if (progress === 50) return "Preparing your sticker...";
+        if (progress === 75) return "Almost there! Saving your sticker...";
+        if (progress === 90) return "Just a moment! Finalizing...";
+        return `Processing your sticker (${progress}%)...`;
       case "completed":
-        return "Completed";
+        return "Your sticker is ready!";
       case "failed":
-        return `Failed: ${jobStatus?.failedReason || "Unknown error"}`;
+        const errorMsg = jobStatus?.failedReason || "Unknown error";
+        return `Generation failed: ${errorMsg}. Please try again.`;
       case "retrying":
-        return "Retrying...";
+        return "Retrying generation...";
       default:
-        return "Ready";
+        return "Ready to create your sticker";
     }
   };
 
@@ -94,6 +128,14 @@ export function useStickerGeneration() {
     progress,
     error,
     isLoading,
+    hasError,
     isGenerating: status !== "idle" && status !== "completed" && status !== "failed",
+    // Add retry capability
+    retry: () => {
+      if (hasError) {
+        generateMutation.reset();
+        setActiveJobId(null);
+      }
+    }
   };
 }

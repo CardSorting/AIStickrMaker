@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, customType, uuid, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, customType, uuid, boolean, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -29,6 +29,10 @@ export const stickers = pgTable("stickers", {
   contentType: text("content_type"),  // Make nullable
   jobId: text("job_id"),  // Add jobId field
   status: text("status").default('pending').notNull(),  // Add status field
+  error: text("error"),  // Add error field for failed jobs
+  progress: integer("progress"),  // Add progress field as integer
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),  // Add completion timestamp
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
