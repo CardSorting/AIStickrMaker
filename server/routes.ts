@@ -1,51 +1,45 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { db } from "@db";
-import { stickers, users, profiles, follows, likes } from "@db/schema";
-import { generateImage, analyzeImage } from "./lib/openai";
-import { desc, eq, and, sql } from "drizzle-orm";
-import { queueImageGeneration, getJobStatus } from "./services/queue/imageQueue";
-import multer from "multer";
-import { Buffer } from "buffer";
-import { requireAuth, type AuthRequest } from "./middleware/auth";
 import categorizationRoutes from "./routes/categorization";
-
-// Configure multer for memory storage
-const upload = multer({ 
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  }
-});
-
-// Helper function to get user's UUID from their Clerk ID
-async function getUserUUID(clerkId: string): Promise<string> {
-  try {
-    console.log(`Getting UUID for Clerk ID: ${clerkId}`);
-    
-    const user = await db.query.users.findFirst({
-      where: eq(users.clerkId, clerkId),
-      columns: {
-        id: true,
-        clerkId: true
-      }
-    });
-    
-    if (!user) {
-      console.error(`No user found for Clerk ID: ${clerkId}`);
-      throw new Error('User not found');
-    }
-    
-    console.log(`Found user:`, user);
-    return user.id;
-  } catch (error) {
-    console.error('Error in getUserUUID:', error);
-    throw error;
-  }
-}
+import stickerGenerationRoutes from "./routes/sticker-generation";
+import socialRoutes from "./routes/social";
+import imageServingRoutes from "./routes/image-serving";
+import feedRoutes from "./routes/feed";
+import { errorHandler } from "./middleware/error-handler";
+import { applyRateLimiters } from "./middleware/rate-limiter";
+import { requestLogger, performanceLogger, securityLogger } from "./middleware/logger";
+import express from "express";
+import helmet from "helmet";
+import compression from "compression";
 
 export function registerRoutes(app: Express): Server {
-  // Register categorization routes
-  app.use("/api", categorizationRoutes);
+  // Security middleware first
+  app.use(helmet()); // Security headers
+  app.use(securityLogger); // Log suspicious requests
 
-  guExecvS
+  // Essential middleware
+  app.use(compression()); // Response compression
+  app.use(express.json()); // Parse JSON bodies
+  app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+
+  // Logging middleware
+  app.use(requestLogger); // Log all requests
+  app.use(performanceLogger); // Monitor request performance
+
+  // Rate limiting
+  applyRateLimiters(app);
+
+  // API routes
+  app.use("/api", categorizationRoutes);
+  app.use("/api/generation", stickerGenerationRoutes);
+  app.use("/api/social", socialRoutes);
+  app.use("/api", imageServingRoutes); // Keep image serving at root for simpler URLs
+  app.use("/api/feed", feedRoutes);
+
+  // Error handling must be last
+  app.use(errorHandler);
+
+  // Create and return HTTP server
+  const httpServer = createServer(app);
+  return httpServer;
+}
