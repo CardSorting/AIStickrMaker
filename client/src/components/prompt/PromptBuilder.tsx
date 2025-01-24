@@ -69,12 +69,6 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
   const values = form.watch();
   const selectRefs = useRef<SelectRefs>({});
 
-  const getCompletionProgress = () => {
-    const totalFields = Object.keys(values).length - 1;
-    const filledFields = Object.entries(values).filter(([key, value]) => key !== 'prompt' && value).length;
-    return (filledFields / totalFields) * 100;
-  };
-
   const sections = [
     {
       title: "Character Creation",
@@ -100,6 +94,22 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
       ]
     }
   ];
+
+  const getCompletionProgress = () => {
+    const totalFields = Object.keys(values).length - 1;
+    const filledFields = Object.entries(values).filter(([key, value]) => key !== 'prompt' && value).length;
+    return (filledFields / totalFields) * 100;
+  };
+
+  const getActiveSection = () => {
+    for (const section of sections) {
+      const incompleteField = section.fields.find(field => !values[field.key]);
+      if (incompleteField) {
+        return section.title;
+      }
+    }
+    return sections[sections.length - 1].title;
+  };
 
   const getFieldSection = (field: keyof PromptFormData) => {
     for (const section of sections) {
@@ -145,6 +155,8 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
       </Tooltip>
     );
   };
+
+  const activeSection = getActiveSection();
 
   return (
     <TooltipProvider>
@@ -193,11 +205,15 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
         <div className="space-y-8">
           {sections.map((section, index) => {
             const sectionStyle = sectionStyles[section.title as keyof typeof sectionStyles];
+            const isActive = section.title === activeSection;
+
+            if (!isActive) return null;
+
             return (
               <div 
-                key={section.title} 
+                key={section.title}
                 className={cn(
-                  "rounded-lg transition-colors duration-300 p-6 relative",
+                  "rounded-lg transition-colors duration-300 p-6 relative animate-in fade-in slide-in-from-bottom-4",
                   "before:absolute before:inset-0 before:rounded-lg before:bg-gradient-to-r",
                   section.title === "Character Creation" && "before:from-pink-500/5 before:to-purple-500/5",
                   section.title === "Visual Elements" && "before:from-blue-500/5 before:to-cyan-500/5",
