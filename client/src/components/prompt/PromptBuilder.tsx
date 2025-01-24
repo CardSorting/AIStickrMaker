@@ -26,10 +26,28 @@ interface SelectRefs {
 
 type ConfigKey = keyof typeof promptBuilderConfig;
 
-const sectionColors = {
-  "Character Creation": "from-pink-500/20 to-purple-500/20",
-  "Visual Elements": "from-blue-500/20 to-cyan-500/20",
-  "Art Style & Colors": "from-orange-500/20 to-yellow-500/20"
+const sectionStyles = {
+  "Character Creation": {
+    gradient: "from-pink-500/20 to-purple-500/20",
+    segment: {
+      selected: "bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-pink-700 dark:text-pink-300 ring-pink-500/30",
+      hover: "hover:bg-gradient-to-r hover:from-pink-500/10 hover:to-purple-500/10"
+    }
+  },
+  "Visual Elements": {
+    gradient: "from-blue-500/20 to-cyan-500/20",
+    segment: {
+      selected: "bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-blue-700 dark:text-blue-300 ring-blue-500/30",
+      hover: "hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-cyan-500/10"
+    }
+  },
+  "Art Style & Colors": {
+    gradient: "from-orange-500/20 to-yellow-500/20",
+    segment: {
+      selected: "bg-gradient-to-r from-orange-500/20 to-yellow-500/20 text-orange-700 dark:text-orange-300 ring-orange-500/30",
+      hover: "hover:bg-gradient-to-r hover:from-orange-500/10 hover:to-yellow-500/10"
+    }
+  }
 };
 
 export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderProps) => {
@@ -41,9 +59,21 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
     const filledFields = Object.entries(values).filter(([key, value]) => key !== 'prompt' && value).length;
     return (filledFields / totalFields) * 100;
   };
+
+  const getFieldSection = (field: keyof PromptFormData) => {
+    for (const section of sections) {
+      if (section.fields.some(f => f.key === field)) {
+        return section.title as keyof typeof sectionStyles;
+      }
+    }
+    return "Character Creation";
+  };
   
   const renderPromptSegment = (field: keyof PromptFormData, value: string | undefined, placeholder: string) => {
     const isSelected = Boolean(value);
+    const section = getFieldSection(field);
+    const style = sectionStyles[section];
+
     return (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -52,8 +82,8 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
               "px-2 py-1.5 rounded-md mx-1.5 font-medium transition-all duration-300",
               "border border-transparent hover:shadow-lg",
               isSelected 
-                ? "bg-primary/20 text-primary ring-2 ring-primary/20 hover:ring-primary/40 hover:bg-primary/30" 
-                : "bg-muted text-muted-foreground cursor-pointer hover:bg-muted/80 hover:scale-105 hover:border-muted-foreground/20"
+                ? style.segment.selected
+                : cn("bg-muted/50 text-muted-foreground cursor-pointer", style.segment.hover)
             )}
             onClick={() => selectRefs.current[field]?.click()}
             role="button"
@@ -107,8 +137,18 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
         <div className="p-6 bg-card rounded-lg shadow-sm border relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/5 opacity-50" />
           <div className="relative">
-            <div className="flex items-center gap-4 mb-4">
-              <Progress value={getCompletionProgress()} className="h-2.5 bg-muted" />
+            <div className="flex items-center gap-4 mb-6">
+              <div className="flex-1 space-y-1">
+                <Progress 
+                  value={getCompletionProgress()} 
+                  className="h-2.5 bg-gradient-to-r from-pink-500/20 via-blue-500/20 to-orange-500/20" 
+                />
+                <div className="flex justify-between text-xs">
+                  <span className="text-pink-600 dark:text-pink-400 font-medium">Character</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-medium">Elements</span>
+                  <span className="text-orange-600 dark:text-orange-400 font-medium">Style</span>
+                </div>
+              </div>
               <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
                 {Math.round(getCompletionProgress())}% complete
               </span>
@@ -141,7 +181,7 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
               key={section.title} 
               className={cn(
                 "space-y-4 p-6 rounded-lg bg-gradient-to-br transition-colors duration-300",
-                sectionColors[section.title as keyof typeof sectionColors]
+                sectionStyles[section.title as keyof typeof sectionStyles].gradient
               )}
             >
               <h3 className="text-lg font-semibold text-foreground">
