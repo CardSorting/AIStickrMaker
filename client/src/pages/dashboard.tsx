@@ -8,9 +8,8 @@ import { useRef, useEffect } from "react";
 import { useStickerGeneration } from "@/hooks/useStickerGeneration";
 import { useAuth } from "@clerk/clerk-react";
 import { PromptForm } from "@/components/prompt/PromptForm";
-import { StickerGrid } from "@/components/social/StickerGrid";
-import { useSocial } from "@/hooks/useSocial";
-import { useSocialFeed } from "@/hooks/useSocialFeed";
+import { StickerCard } from "@/components/social/StickerCard";
+import { useRecentStickers } from "@/hooks/useRecentStickers";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -21,8 +20,9 @@ export default function Dashboard() {
   const {
     isLoading,
     error,
+    stickers,
     refresh: refetchRecent,
-  } = useSocialFeed();
+  } = useRecentStickers();
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => api.uploadImage(file),
@@ -217,7 +217,15 @@ export default function Dashboard() {
                 <Button onClick={() => refetchRecent()}>Try Again</Button>
               </div>
             ) : (
-              <StickerGrid onDownload={handleDownload} />
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {stickers.map((sticker) => (
+                  <StickerCard
+                    key={sticker.id}
+                    sticker={sticker}
+                    onDownload={handleDownload}
+                  />
+                ))}
+              </div>
             )}
           </div>
         )}
