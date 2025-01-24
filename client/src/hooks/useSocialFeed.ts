@@ -1,0 +1,116 @@
+import { useState, useCallback, useEffect } from "react";
+import { CuratedSticker, Category, Tag, FeedFilters } from "@/types/categorization";
+import { CategoryService, TagService, SocialFeedService } from "@/services/categorization";
+
+const categoryService = new CategoryService();
+const tagService = new TagService();
+const feedService = new SocialFeedService();
+
+export function useSocialFeed() {
+  const [stickers, setStickers] = useState<CuratedSticker[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [trendingTags, setTrendingTags] = useState<Tag[]>([]);
+  const [filters, setFilters] = useState<FeedFilters>({
+    categories: [],
+    tags: [],
+    publishedOnly: true,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load categories and trending tags
+  const loadMetadata = useCallback(async () => {
+    try {
+      const [categoriesData, tagsData] = await Promise.all([
+        categoryService.getCategories(),
+        tagService.getTrendingTags(),
+      ]);
+      setCategories(categoriesData);
+      setTrendingTags(tagsData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load feed metadata");
+    }
+  }, []);
+
+  // Load feed with current filters
+  const loadFeed = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const feedStickers = await feedService.getFeed(filters);
+      setStickers(feedStickers);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load feed");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [filters]);
+
+  // Initialize feed
+  useEffect(() => {
+    loadMetadata();
+  }, [loadMetadata]);
+
+  // Reload feed when filters change
+  useEffect(() => {
+    loadFeed();
+  }, [loadFeed]);
+
+  // Filter management
+  const toggleCategoryFilter = useCallback((categoryId: string) => {
+    setFilters((prev) => {
+      const currentCategories = prev.categories || [];
+      const newCategories = currentCategories.includes(categoryId)
+        ? currentCategories.filter((id) => id !== categoryId)
+        : [...currentCategories, categoryId];
+      
+      return {
+        ...prev,
+        categories: newCategories,
+      };
+    });
+  }, []);
+
+  const toggleTagFilter = useCallback((tagName: string) => {
+    setFilters((prev) => {
+      const currentTags = prev.tags || [];
+      const newTags = currentTags.includes(tagName)
+        ? currentTags.filter((name) => name !== tagName)
+        : [...currentTags, tagName];
+      
+      return {
+        ...prev,
+        tags: newTags,
+      };
+    });
+  }, []);
+
+  const setPublishedOnly = useCallback((publishedOnly: boolean) => {
+    setFilters((prev) => ({
+      ...prev,
+      publishedOnly,
+    }));
+  }, []);
+
+  const clearFilters = useCallback(() => {
+    setFilters({
+      categories: [],
+      tags: [],
+      publishedOnly: true,
+    });
+  }, []);
+
+  return {
+    stickers,
+    categories,
+    trendingTags,
+    filters,
+    isLoading,
+    error,
+    toggleCategoryFilter,
+    toggleTagFilter,
+    setPublishedOnly,
+    clearFilters,
+    refresh: loadFeed,
+  };
+}

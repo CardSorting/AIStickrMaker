@@ -10,6 +10,7 @@ import { useAuth } from "@clerk/clerk-react";
 import { PromptForm } from "@/components/prompt/PromptForm";
 import { StickerGrid } from "@/components/social/StickerGrid";
 import { useSocial } from "@/hooks/useSocial";
+import { useSocialFeed } from "@/hooks/useSocialFeed";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -18,11 +19,10 @@ export default function Dashboard() {
   const api = useApi();
   
   const {
-    recentStickers,
     isLoading,
     error,
-    refetchRecent,
-  } = useSocial();
+    refresh: refetchRecent,
+  } = useSocialFeed();
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => api.uploadImage(file),
@@ -212,15 +212,12 @@ export default function Dashboard() {
             ) : error ? (
               <div className="text-center py-12 bg-background rounded-lg border">
                 <p className="text-muted-foreground mb-4">
-                  {error instanceof Error ? error.message : "Failed to load stickers"}
+                  {typeof error === 'string' ? error : "Failed to load stickers"}
                 </p>
                 <Button onClick={() => refetchRecent()}>Try Again</Button>
               </div>
             ) : (
-              <StickerGrid
-                stickers={(recentStickers && 'stickers' in recentStickers) ? recentStickers.stickers : []}
-                onDownload={handleDownload}
-              />
+              <StickerGrid onDownload={handleDownload} />
             )}
           </div>
         )}

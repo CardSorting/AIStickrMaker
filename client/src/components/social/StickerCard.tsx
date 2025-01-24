@@ -1,11 +1,12 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Heart, Download, Loader2 } from "lucide-react";
-import type { SocialSticker } from "@/types/social";
+import type { CuratedSticker } from "@/types/categorization";
 import { useSocial } from "@/hooks/useSocial";
 
 interface StickerCardProps {
-  sticker: SocialSticker;
+  sticker: CuratedSticker;
   onDownload?: (url: string) => void;
 }
 
@@ -43,6 +44,29 @@ export function StickerCard({ sticker, onDownload }: StickerCardProps) {
         <p className="text-sm text-muted-foreground line-clamp-2">
           {sticker.prompt}
         </p>
+        
+        {/* Categories */}
+        {sticker.categories.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {sticker.categories.map((category) => (
+              <Badge key={category.id} variant="secondary" className="text-xs">
+                {category.name}
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {/* Tags */}
+        {sticker.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {sticker.tags.map((tag) => (
+              <Badge key={tag.id} variant="outline" className="text-xs">
+                #{tag.name}
+              </Badge>
+            ))}
+          </div>
+        )}
+
         <div className="flex items-center justify-between">
           <Button
             variant={sticker.isLiked ? "secondary" : "ghost"}
@@ -76,6 +100,13 @@ export function StickerCard({ sticker, onDownload }: StickerCardProps) {
             </Button>
           )}
         </div>
+
+        {/* Draft indicator */}
+        {!sticker.isPublished && (
+          <Badge variant="outline" className="w-full justify-center">
+            Draft
+          </Badge>
+        )}
       </CardContent>
     </Card>
   );

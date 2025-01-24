@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, customType, uuid, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, customType, uuid, boolean, integer, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -34,6 +34,7 @@ export const stickers = pgTable("stickers", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),  // Add completion timestamp
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  isPublished: boolean("is_published").default(false).notNull(),
 });
 
 // Define relationships
@@ -85,14 +86,6 @@ export const followsRelations = relations(follows, ({ one }) => ({
   }),
 }));
 
-export const stickersRelations = relations(stickers, ({ one, many }) => ({
-  user: one(users, {
-    fields: [stickers.userId],
-    references: [users.id],
-  }),
-  likes: many(likes),
-}));
-
 export const profilesRelations = relations(profiles, ({ one }) => ({
   user: one(users, {
     fields: [profiles.userId],
@@ -109,6 +102,80 @@ export const likesRelations = relations(likes, ({ one }) => ({
     fields: [likes.stickerId],
     references: [stickers.id],
   }),
+}));
+
+// Categories and Tags tables
+export const categories = pgTable("categories", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const tags = pgTable("tags", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull().unique(),
+  useCount: integer("use_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Junction tables
+export const stickerCategories = pgTable("sticker_categories", {
+  stickerId: uuid("sticker_id").notNull().references(() => stickers.id, { onDelete: 'cascade' }),
+  categoryId: uuid("category_id").notNull().references(() => categories.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  pk: unique().on(table.stickerId, table.categoryId),
+}));
+
+export const stickerTags = pgTable("sticker_tags", {
+  stickerId: uuid("sticker_id").notNull().references(() => stickers.id, { onDelete: 'cascade' }),
+  tagId: uuid("tag_id").notNull().references(() => tags.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  pk: unique().on(table.stickerId, table.tagId),
+}));
+
+// Add relations for categories and tags
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  stickers: many(stickerCategories),
+}));
+
+export const tagsRelations = relations(tags, ({ many }) => ({
+  stickers: many(stickerTags),
+}));
+
+export const stickerCategoriesRelations = relations(stickerCategories, ({ one }) => ({
+  sticker: one(stickers, {
+    fields: [stickerCategories.stickerId],
+    references: [stickers.id],
+  }),
+  category: one(categories, {
+    fields: [stickerCategories.categoryId],
+    references: [categories.id],
+  }),
+}));
+
+export const stickerTagsRelations = relations(stickerTags, ({ one }) => ({
+  sticker: one(stickers, {
+    fields: [stickerTags.stickerId],
+    references: [stickers.id],
+  }),
+  tag: one(tags, {
+    fields: [stickerTags.tagId],
+    references: [tags.id],
+  }),
+}));
+
+// Update stickers relations to include categories and tags
+export const stickersRelations = relations(stickers, ({ one, many }) => ({
+  user: one(users, {
+    fields: [stickers.userId],
+    references: [users.id],
+  }),
+  likes: many(likes),
+  categories: many(stickerCategories),
+  tags: many(stickerTags),
 }));
 
 // Schema validation
@@ -134,3 +201,11 @@ export type InsertLike = typeof likes.$inferInsert;
 export type SelectLike = typeof likes.$inferSelect;
 export type InsertFollow = typeof follows.$inferInsert;
 export type SelectFollow = typeof follows.$inferSelect;
+export type InsertCategory = typeof categories.$inferInsert;
+export type SelectCategory = typeof categories.$inferSelect;
+export type InsertTag = typeof tags.$inferInsert;
+export type SelectTag = typeof tags.$inferSelect;
+export type InsertStickerCategory = typeof stickerCategories.$inferInsert;
+export type SelectStickerCategory = typeof stickerCategories.$inferSelect;
+export type InsertStickerTag = typeof stickerTags.$inferInsert;
+export type SelectStickerTag = typeof stickerTags.$inferSelect;
