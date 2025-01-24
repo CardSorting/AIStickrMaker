@@ -75,51 +75,6 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
     return (filledFields / totalFields) * 100;
   };
 
-  const getFieldSection = (field: keyof PromptFormData) => {
-    for (const section of sections) {
-      if (section.fields.some(f => f.key === field)) {
-        return section.title as keyof typeof sectionStyles;
-      }
-    }
-    return "Character Creation";
-  };
-  
-  const renderPromptSegment = (field: BuilderField, value: string | undefined, placeholder: string) => {
-    const isSelected = Boolean(value);
-    const section = getFieldSection(field);
-    const style = sectionStyles[section];
-
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span 
-            className={cn(
-              "px-2 py-1.5 rounded-md mx-1.5 font-medium transition-all duration-300",
-              "border border-transparent hover:shadow-lg",
-              isSelected 
-                ? style.segment.selected
-                : cn("bg-muted/50 text-muted-foreground cursor-pointer", style.segment.hover)
-            )}
-            onClick={() => selectRefs.current[field]?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                selectRefs.current[field]?.click();
-              }
-            }}
-          >
-            {value || placeholder}
-            {isSelected && <CheckCircle2 className="inline-block ml-1.5 w-4 h-4 animate-in fade-in zoom-in" />}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="top" align="center" sideOffset={4}>
-          <p className="text-sm">Click to {isSelected ? "change" : "select"} {field.replace(/([A-Z])/g, " $1").toLowerCase()}</p>
-        </TooltipContent>
-      </Tooltip>
-    );
-  };
-
   const sections = [
     {
       title: "Character Creation",
@@ -145,6 +100,51 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
       ]
     }
   ];
+
+  const getFieldSection = (field: keyof PromptFormData) => {
+    for (const section of sections) {
+      if (section.fields.some(f => f.key === field)) {
+        return section.title as keyof typeof sectionStyles;
+      }
+    }
+    return "Character Creation";
+  };
+  
+  const renderPromptSegment = (field: BuilderField, value: string | undefined, placeholder: string) => {
+    const isSelected = Boolean(value);
+    const section = getFieldSection(field);
+    const sectionStyle = sectionStyles[section];
+
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span 
+            className={cn(
+              "px-2 py-1.5 rounded-md mx-1.5 font-medium transition-all duration-300",
+              "border border-transparent hover:shadow-lg",
+              isSelected 
+                ? sectionStyle.segment.selected
+                : cn("bg-muted/50 text-muted-foreground cursor-pointer", sectionStyle.segment.hover)
+            )}
+            onClick={() => selectRefs.current[field]?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                selectRefs.current[field]?.click();
+              }
+            }}
+          >
+            {value || placeholder}
+            {isSelected && <CheckCircle2 className="inline-block ml-1.5 w-4 h-4 animate-in fade-in zoom-in" />}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" align="center" sideOffset={4}>
+          <p className="text-sm">Click to {isSelected ? "change" : "select"} {field.replace(/([A-Z])/g, " $1").toLowerCase()}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
 
   return (
     <TooltipProvider>
@@ -190,40 +190,47 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
           </div>
         </div>
 
-        <div className="space-y-12">
-          {sections.map((section) => {
-            const style = sectionStyles[section.title as keyof typeof sectionStyles];
+        <div className="space-y-8">
+          {sections.map((section, index) => {
+            const sectionStyle = sectionStyles[section.title as keyof typeof sectionStyles];
             return (
               <div 
                 key={section.title} 
                 className={cn(
-                  "rounded-lg transition-colors duration-300"
+                  "rounded-lg transition-colors duration-300 p-6 relative",
+                  "before:absolute before:inset-0 before:rounded-lg before:bg-gradient-to-r",
+                  section.title === "Character Creation" && "before:from-pink-500/5 before:to-purple-500/5",
+                  section.title === "Visual Elements" && "before:from-blue-500/5 before:to-cyan-500/5",
+                  section.title === "Art Style & Colors" && "before:from-orange-500/5 before:to-yellow-500/5",
+                  index > 0 && "border-t border-muted"
                 )}
               >
-                <div className="mb-6">
-                  <h3 className={cn(
-                    "text-lg md:text-xl font-semibold bg-gradient-to-r bg-clip-text text-transparent",
-                    section.title === "Character Creation" && "from-pink-600 to-purple-600",
-                    section.title === "Visual Elements" && "from-blue-600 to-cyan-600",
-                    section.title === "Art Style & Colors" && "from-orange-600 to-yellow-600"
-                  )}>
-                    {section.title}
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{style.description}</p>
-                </div>
-                <div className="grid md:grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
-                  {section.fields.map((field) => (
-                    <PromptBuilderSelect
-                      key={field.key}
-                      ref={(el) => selectRefs.current[field.key] = el}
-                      placeholder={field.label}
-                      description={fieldDescriptions[field.key]}
-                      options={promptBuilderConfig[field.key as ConfigKey]}
-                      onValueChange={(value) => form.setValue(field.key, value)}
-                      disabled={isGenerating}
-                      value={values[field.key]}
-                    />
-                  ))}
+                <div className="relative">
+                  <div className="mb-6">
+                    <h3 className={cn(
+                      "text-lg md:text-xl font-semibold bg-gradient-to-r bg-clip-text text-transparent",
+                      section.title === "Character Creation" && "from-pink-600 to-purple-600",
+                      section.title === "Visual Elements" && "from-blue-600 to-cyan-600",
+                      section.title === "Art Style & Colors" && "from-orange-600 to-yellow-600"
+                    )}>
+                      {section.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{sectionStyle.description}</p>
+                  </div>
+                  <div className="grid md:grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
+                    {section.fields.map((field) => (
+                      <PromptBuilderSelect
+                        key={field.key}
+                        ref={(el) => selectRefs.current[field.key] = el}
+                        placeholder={field.label}
+                        description={fieldDescriptions[field.key]}
+                        options={promptBuilderConfig[field.key as ConfigKey]}
+                        onValueChange={(value) => form.setValue(field.key, value)}
+                        disabled={isGenerating}
+                        value={values[field.key]}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
             );
