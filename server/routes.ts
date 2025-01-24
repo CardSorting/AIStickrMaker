@@ -292,20 +292,28 @@ export function registerRoutes(app: Express): Server {
           }
 
           // Create default profile
-          const [newProfile] = await tx.insert(profiles)
+          await tx.insert(profiles)
             .values({
               userId: targetUserUUID,
               bio: "", // Default empty bio
               avatarUrl: "", // Default empty avatar URL
-            })
-            .returning();
+            });
 
-          profile = {
-            ...newProfile,
-            user: {
-              username: user.username
+          // Re-fetch the profile with all the relations to ensure consistent structure
+          profile = await tx.query.profiles.findFirst({
+            where: eq(profiles.userId, targetUserUUID),
+            with: {
+              user: {
+                columns: {
+                  username: true,
+                }
+              }
             }
-          };
+          });
+
+          if (!profile) {
+            throw new Error("Failed to create profile");
+          }
         }
 
         // Get follower/following counts
@@ -354,7 +362,11 @@ export function registerRoutes(app: Express): Server {
         });
 
         return {
-          ...profile,
+          id: profile.id,
+          userId: profile.userId,
+          bio: profile.bio,
+          avatarUrl: profile.avatarUrl,
+          username: profile.user.username,
           followerCount,
           followingCount,
           isFollowing,
