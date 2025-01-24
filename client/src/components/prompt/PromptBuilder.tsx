@@ -25,6 +25,7 @@ interface SelectRefs {
 }
 
 type ConfigKey = keyof typeof promptBuilderConfig;
+type BuilderField = Exclude<keyof PromptFormData, 'prompt'>;
 
 const sectionStyles = {
   "Character Creation": {
@@ -32,22 +33,36 @@ const sectionStyles = {
     segment: {
       selected: "bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-pink-700 dark:text-pink-300 ring-pink-500/30",
       hover: "hover:bg-gradient-to-r hover:from-pink-500/10 hover:to-purple-500/10"
-    }
+    },
+    description: "Start by defining your sticker's main character and their appearance"
   },
   "Visual Elements": {
     gradient: "from-blue-500/20 to-cyan-500/20",
     segment: {
       selected: "bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-blue-700 dark:text-blue-300 ring-blue-500/30",
       hover: "hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-cyan-500/10"
-    }
+    },
+    description: "Add visual details and set the emotional tone"
   },
   "Art Style & Colors": {
     gradient: "from-orange-500/20 to-yellow-500/20",
     segment: {
       selected: "bg-gradient-to-r from-orange-500/20 to-yellow-500/20 text-orange-700 dark:text-orange-300 ring-orange-500/30",
       hover: "hover:bg-gradient-to-r hover:from-orange-500/10 hover:to-yellow-500/10"
-    }
+    },
+    description: "Choose the artistic style and color scheme"
   }
+};
+
+const fieldDescriptions: Record<BuilderField, string> = {
+  character: "Choose the main character for your sticker",
+  expression: "Select how your character is feeling",
+  accessory: "Add a unique item that matches their personality",
+  details: "Pick decorative elements to enhance the design",
+  mood: "Set the overall emotional atmosphere",
+  style: "Choose how your sticker should be drawn",
+  colorScheme: "Pick a color palette that fits the mood",
+  background: "Select what appears behind your character"
 };
 
 export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderProps) => {
@@ -55,7 +70,7 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
   const selectRefs = useRef<SelectRefs>({});
 
   const getCompletionProgress = () => {
-    const totalFields = Object.keys(values).length - 1; // Exclude 'prompt' field
+    const totalFields = Object.keys(values).length - 1;
     const filledFields = Object.entries(values).filter(([key, value]) => key !== 'prompt' && value).length;
     return (filledFields / totalFields) * 100;
   };
@@ -69,7 +84,7 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
     return "Character Creation";
   };
   
-  const renderPromptSegment = (field: keyof PromptFormData, value: string | undefined, placeholder: string) => {
+  const renderPromptSegment = (field: BuilderField, value: string | undefined, placeholder: string) => {
     const isSelected = Boolean(value);
     const section = getFieldSection(field);
     const style = sectionStyles[section];
@@ -109,24 +124,24 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
     {
       title: "Character Creation",
       fields: [
-        { key: "character" as keyof PromptFormData, label: "Character or Creature" },
-        { key: "expression" as keyof PromptFormData, label: "Facial Expression" },
-        { key: "accessory" as keyof PromptFormData, label: "Signature Accessory" }
+        { key: "character" as BuilderField, label: "Character or Creature" },
+        { key: "expression" as BuilderField, label: "Facial Expression" },
+        { key: "accessory" as BuilderField, label: "Signature Accessory" }
       ]
     },
     {
       title: "Visual Elements",
       fields: [
-        { key: "details" as keyof PromptFormData, label: "Visual Details" },
-        { key: "mood" as keyof PromptFormData, label: "Mood or Reaction" }
+        { key: "details" as BuilderField, label: "Visual Details" },
+        { key: "mood" as BuilderField, label: "Mood or Reaction" }
       ]
     },
     {
       title: "Art Style & Colors",
       fields: [
-        { key: "style" as keyof PromptFormData, label: "Art Style" },
-        { key: "colorScheme" as keyof PromptFormData, label: "Color Scheme" },
-        { key: "background" as keyof PromptFormData, label: "Background" }
+        { key: "style" as BuilderField, label: "Art Style" },
+        { key: "colorScheme" as BuilderField, label: "Color Scheme" },
+        { key: "background" as BuilderField, label: "Background" }
       ]
     }
   ];
@@ -175,33 +190,44 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
           </div>
         </div>
 
-        <div className="space-y-8">
-          {sections.map((section) => (
-            <div 
-              key={section.title} 
-              className={cn(
-                "space-y-4 p-6 rounded-lg bg-gradient-to-br transition-colors duration-300",
-                sectionStyles[section.title as keyof typeof sectionStyles].gradient
-              )}
-            >
-              <h3 className="text-lg font-semibold text-foreground">
-                {section.title}
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {section.fields.map((field) => (
-                  <PromptBuilderSelect
-                    key={field.key}
-                    ref={(el) => selectRefs.current[field.key] = el}
-                    placeholder={field.label}
-                    options={promptBuilderConfig[field.key as ConfigKey]}
-                    onValueChange={(value) => form.setValue(field.key, value)}
-                    disabled={isGenerating}
-                    value={values[field.key]}
-                  />
-                ))}
+        <div className="space-y-12">
+          {sections.map((section) => {
+            const style = sectionStyles[section.title as keyof typeof sectionStyles];
+            return (
+              <div 
+                key={section.title} 
+                className={cn(
+                  "rounded-lg transition-colors duration-300"
+                )}
+              >
+                <div className="mb-6">
+                  <h3 className={cn(
+                    "text-lg md:text-xl font-semibold bg-gradient-to-r bg-clip-text text-transparent",
+                    section.title === "Character Creation" && "from-pink-600 to-purple-600",
+                    section.title === "Visual Elements" && "from-blue-600 to-cyan-600",
+                    section.title === "Art Style & Colors" && "from-orange-600 to-yellow-600"
+                  )}>
+                    {section.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{style.description}</p>
+                </div>
+                <div className="grid md:grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
+                  {section.fields.map((field) => (
+                    <PromptBuilderSelect
+                      key={field.key}
+                      ref={(el) => selectRefs.current[field.key] = el}
+                      placeholder={field.label}
+                      description={fieldDescriptions[field.key]}
+                      options={promptBuilderConfig[field.key as ConfigKey]}
+                      onValueChange={(value) => form.setValue(field.key, value)}
+                      disabled={isGenerating}
+                      value={values[field.key]}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           <Button 
             type="submit" 
