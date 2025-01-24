@@ -4,6 +4,8 @@ import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { promptBuilderSelectStyles as styles, selectAnimations } from "./styles/prompt-builder-select";
+import { usePromptSelect } from "@/hooks/usePromptSelect";
 
 interface PromptBuilderSelectProps {
   placeholder: string;
@@ -17,59 +19,51 @@ interface PromptBuilderSelectProps {
 
 export const PromptBuilderSelect = forwardRef<HTMLButtonElement, PromptBuilderSelectProps>(
   ({ placeholder, options, onValueChange, disabled = false, value, description, active }, ref) => {
-    const isSelected = Boolean(value);
+    const { isSelected, handleValueChange } = usePromptSelect({ value, onValueChange });
 
     return (
-      <motion.div 
-        className="space-y-1.5"
-        layout
-      >
-        <label className="text-sm font-medium text-muted-foreground">
+      <motion.div className={styles.container} {...selectAnimations.container}>
+        <label className={styles.label.base}>
           {placeholder}
           {description && (
-            <span className="ml-1 font-normal text-xs text-muted-foreground/80">
+            <span className={styles.label.description}>
               — {description}
             </span>
           )}
         </label>
-        <Select onValueChange={onValueChange} disabled={disabled} value={value}>
+        <Select onValueChange={handleValueChange} disabled={disabled} value={value}>
           <SelectTrigger 
             ref={ref}
-            className={cn(
-              "w-full transition-all duration-200 min-h-[2.75rem]",
-              "bg-background rounded-md p-3 relative border",
-              "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-              "cursor-pointer hover:bg-accent hover:text-accent-foreground",
-              active && "ring-2 ring-primary ring-offset-1 shadow-lg"
-            )}
+            className={cn(styles.trigger.base, active && styles.trigger.active)}
           >
             <SelectValue 
               placeholder={
-                <span className="text-muted-foreground/70 flex items-center gap-2">
-                  <ChevronDown className="h-4 w-4" />
+                <span className={styles.placeholder}>
+                  <ChevronDown className={styles.chevron} />
                   Choose {placeholder.toLowerCase()}...
                 </span>
               } 
             />
-             {isSelected && active && (
+            {isSelected && active && (
               <motion.div 
-                layoutId="active-indicator"
-                className="absolute -top-2 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary shadow-md" />
+                className={styles.activeIndicator}
+                {...selectAnimations.activeIndicator}
+              />
             )}
           </SelectTrigger>
           <SelectContent>
             <motion.div 
-              className="p-2"
-              layout
+              className={styles.content}
+              {...selectAnimations.content}
             >
               {options.map((option) => (
                 <SelectItem 
                   key={option.value} 
                   value={option.value}
-                  className="rounded-md transition-colors hover:bg-muted focus:bg-muted flex items-center justify-between"
+                  className={styles.item.base}
                 >
                   <span className="font-semibold">{option.label}</span>
-                   {isSelected && <CheckCircle2 className="w-4 h-4 ml-2 text-primary animate-in fade-in zoom-in" />}
+                  {isSelected && <CheckCircle2 className={styles.item.icon} />}
                 </SelectItem>
               ))}
             </motion.div>

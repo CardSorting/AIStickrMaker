@@ -5,7 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Sparkles } from "lucide-react";
 import { PromptBuilder } from "./PromptBuilder";
 import { usePromptBuilder } from "@/hooks/usePromptBuilder";
-import { PromptMode } from "@/types/prompt";
+import { usePromptFormTabs } from "@/hooks/usePromptFormTabs";
+import { promptFormStyles as styles } from "./styles/prompt-form";
 
 interface PromptFormProps {
   onSubmit: (prompt: string) => void;
@@ -13,39 +14,48 @@ interface PromptFormProps {
 }
 
 export const PromptForm = ({ onSubmit, isGenerating }: PromptFormProps) => {
-  const { mode, setMode, form, handleSubmit, resetForm } = usePromptBuilder({
+  const { mode, setMode, form, handleSubmit } = usePromptBuilder({
     onSubmit,
     isGenerating,
   });
 
-  const handleTabChange = (value: string) => {
-    setMode(value as PromptMode);
-  };
+  const { currentMode, handleTabChange, buttonState, isDisabled } = usePromptFormTabs({
+    mode,
+    setMode,
+    form,
+    isGenerating
+  });
 
   return (
-    <Tabs value={mode} onValueChange={handleTabChange} className="w-full">
-      <TabsList className="grid w-full grid-cols-2 mb-4">
+    <Tabs value={currentMode} onValueChange={handleTabChange} className={styles.container}>
+      <TabsList className={styles.tabsList}>
         <TabsTrigger value="text">Text Input</TabsTrigger>
         <TabsTrigger value="builder">Prompt Builder</TabsTrigger>
       </TabsList>
 
       <Form {...form}>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className={styles.form}>
           <TabsContent value="text">
-            <div className="flex gap-2">
+            <div className={styles.textInput.container}>
               <Input
                 placeholder="Describe your sticker idea..."
                 {...form.register("prompt")}
-                disabled={isGenerating}
+                disabled={isDisabled}
               />
               <Button 
                 type="submit" 
-                disabled={isGenerating}
+                disabled={isDisabled}
               >
                 {isGenerating ? (
-                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating</>
+                  <div className="flex items-center gap-2">
+                    <Loader2 className={buttonState.iconClassName} />
+                    <span>{buttonState.text}</span>
+                  </div>
                 ) : (
-                  <><Sparkles className="mr-2 h-4 w-4" /> Generate</>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className={buttonState.iconClassName} />
+                    <span>{buttonState.text}</span>
+                  </div>
                 )}
               </Button>
             </div>
