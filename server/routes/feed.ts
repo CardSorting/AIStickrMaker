@@ -14,6 +14,7 @@ router.get("/recent", ...requireAuth, async (req: AuthRequest, res: Response) =>
     const userUUID = await getUserUUID(req.auth!.userId);
     
     const recentStickers = await db.query.stickers.findMany({
+      where: (stickers, { eq }) => eq(stickers.isPublished, true),
       orderBy: [desc(stickers.createdAt)],
       limit: 12,
       columns: {
@@ -22,6 +23,7 @@ router.get("/recent", ...requireAuth, async (req: AuthRequest, res: Response) =>
         createdAt: true,
         status: true,
         jobId: true,
+        isPublished: true,
       },
       with: {
         likes: {
@@ -59,7 +61,13 @@ router.get("/user/:userId", ...requireAuth, async (req: AuthRequest, res: Respon
     const currentUserUUID = await getUserUUID(req.auth!.userId);
     
     const userStickers = await db.query.stickers.findMany({
-      where: (stickers, { eq }) => eq(stickers.userId, targetUserUUID),
+      where: (stickers, { and, eq, or }) => 
+        targetUserUUID === currentUserUUID
+          ? eq(stickers.userId, targetUserUUID) // Show all stickers if viewing own profile
+          : and(
+              eq(stickers.userId, targetUserUUID),
+              eq(stickers.isPublished, true)
+            ), // Show only published stickers for other users
       orderBy: [desc(stickers.createdAt)],
       limit: 20,
       columns: {
@@ -68,6 +76,7 @@ router.get("/user/:userId", ...requireAuth, async (req: AuthRequest, res: Respon
         createdAt: true,
         status: true,
         jobId: true,
+        isPublished: true,
       },
       with: {
         likes: {

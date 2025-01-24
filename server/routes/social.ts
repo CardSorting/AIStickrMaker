@@ -5,8 +5,57 @@ import { requireAuth, type AuthRequest } from "../middleware/auth";
 import { getUserUUID } from "../utils/auth";
 import { Response } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
+import { stickers } from "@db/schema";
 
 const router = Router();
+
+// Toggle sticker publish status
+router.post("/stickers/:id/publish", ...requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const stickerId = req.params.id;
+    const userUUID = await getUserUUID(req.auth!.userId);
+
+    // Get the sticker and verify ownership
+    const sticker = await db.query.stickers.findFirst({
+      where: eq(stickers.id, stickerId),
+      columns: {
+        userId: true,
+        isPublished: true,
+        status: true
+      }
+    });
+
+    if (!sticker) {
+      return res.status(404).json({ message: "Sticker not found" });
+    }
+
+    if (sticker.userId !== userUUID) {
+      return res.status(403).json({ message: "Not authorized to modify this sticker" });
+    }
+
+    if (sticker.status !== 'completed') {
+      return res.status(400).json({ message: "Cannot publish an incomplete sticker" });
+    }
+
+    // Toggle the publish status
+    await db
+      .update(stickers)
+      .set({ 
+        isPublished: !sticker.isPublished,
+        updatedAt: new Date()
+      })
+      .where(eq(stickers.id, stickerId));
+
+    res.json({ 
+      success: true,
+      isPublished: !sticker.isPublished
+    });
+  } catch (error) {
+    console.error("Publish toggle error:", error);
+    res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+  }
+});
+
 
 // Update or create profile
 router.post("/profile", ...requireAuth, async (req: AuthRequest, res: Response) => {
