@@ -15,7 +15,6 @@ config({ path: join(projectRoot, '.env') });
 console.log('Environment loaded from:', join(projectRoot, '.env'));
 
 import express, { type Request, Response, NextFunction } from "express";
-import './types/express';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { createSecurityModule } from "./modules/SecurityModule";
