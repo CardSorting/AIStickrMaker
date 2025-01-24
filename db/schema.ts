@@ -25,8 +25,10 @@ export const stickers = pgTable("stickers", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id),
   prompt: text("prompt").notNull(),
-  imageData: bytea("image_data").notNull(),
-  contentType: text("content_type").notNull(),
+  imageData: bytea("image_data"),  // Make nullable since we'll store data after job completes
+  contentType: text("content_type"),  // Make nullable
+  jobId: text("job_id"),  // Add jobId field
+  status: text("status").default('pending').notNull(),  // Add status field
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

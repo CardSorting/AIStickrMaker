@@ -12,7 +12,6 @@ const s3Client = new S3Client({
   },
   forcePathStyle: true,
   // Disable features that B2 doesn't support
-  checksumAlgorithm: undefined,
   useAccelerateEndpoint: false,
 });
 
@@ -38,10 +37,39 @@ export async function uploadImageToB2(imageUrl: string): Promise<string> {
         Key: filename,
         Body: stream,
         ContentType: 'image/png',
-        ChecksumAlgorithm: undefined,
       },
       queueSize: 1, // Reduce complexity by uploading one part at a time
       partSize: 5 * 1024 * 1024, // 5MB part size
+    });
+
+    await upload.done();
+
+    // Return the public URL
+    return `https://${process.env.B2_BUCKET_NAME}.${process.env.B2_ENDPOINT}/${filename}`;
+  } catch (error) {
+    console.error('Error uploading to B2:', error);
+    throw new Error('Failed to upload image to storage');
+  }
+}
+
+export async function uploadImage(buffer: Buffer, userId: string): Promise<string> {
+  try {
+    const stream = Readable.from(buffer);
+    
+    // Generate a unique filename with userId
+    const filename = `sticker-${userId}-${Date.now()}.png`;
+
+    // Create upload with minimal configuration
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: process.env.B2_BUCKET_NAME!,
+        Key: filename,
+        Body: stream,
+        ContentType: 'image/png',
+      },
+      queueSize: 1,
+      partSize: 5 * 1024 * 1024,
     });
 
     await upload.done();

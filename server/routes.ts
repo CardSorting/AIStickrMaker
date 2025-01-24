@@ -4,6 +4,7 @@ import { db } from "@db";
 import { stickers, users } from "@db/schema";
 import { generateImage, analyzeImage } from "./lib/openai";
 import { desc, eq } from "drizzle-orm";
+import { queueImageGeneration, getJobStatus } from "./services/queue/imageQueue";
 
 // Helper function to get user's UUID from their Clerk ID
 async function getUserUUID(clerkId: string): Promise<string> {
@@ -45,31 +46,30 @@ export function registerRoutes(app: Express): Server {
       // Analyze image using OpenAI Vision
       const generatedPrompt = await analyzeImage(base64Image);
 
-      // Generate sticker using the analyzed prompt
-      const dalleResult = await generateImage(generatedPrompt);
-
-      // Download the generated sticker
-      const imageResponse = await fetch(dalleResult.url);
-      if (!imageResponse.ok) {
-        throw new Error('Failed to download generated image');
-      }
-
-      // Convert to binary data
-      const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-
       // Get user's UUID from their Clerk ID
       const userUUID = await getUserUUID(req.auth!.userId);
 
-      // Save to database with user association
+      // Create a pending sticker record
       const result = await db.insert(stickers).values({
         prompt: generatedPrompt,
-        imageData: imageBuffer as any,
-        contentType: 'image/png',
         userId: userUUID,
+        status: 'pending',
       }).returning({ id: stickers.id });
 
-      // Return URL to access the stored image
-      res.json({ url: `/api/stickers/${result[0].id}/image` });
+      // Queue the image generation job
+      const jobId = await queueImageGeneration(generatedPrompt, userUUID, result[0].id);
+
+      // Update the sticker with the job ID (convert to string)
+      await db.update(stickers)
+        .set({ jobId: jobId.toString() })
+        .where(eq(stickers.id, result[0].id));
+
+      // Return the sticker ID and job ID
+      res.json({ 
+        id: result[0].id,
+        jobId: jobId.toString(),
+        status: 'pending'
+      });
     } catch (error) {
       console.error("Image upload error:", error instanceof Error ? error.message : String(error));
       res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
@@ -85,31 +85,30 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Generate image with DALL-E
-        const dalleResult = await generateImage(prompt);
-
-        // Download the image from DALL-E
-        const imageResponse = await fetch(dalleResult.url);
-        if (!imageResponse.ok) {
-          throw new Error('Failed to download generated image');
-        }
-
-        // Convert to binary data
-        const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-
         // Get user's UUID from their Clerk ID
         const userUUID = await getUserUUID(req.auth!.userId);
 
-        // Save to database with image data and user association
+        // Create a pending sticker record
         const result = await db.insert(stickers).values({
           prompt: prompt,
-          imageData: imageBuffer as any,
-          contentType: 'image/png',
           userId: userUUID,
+          status: 'pending',
         }).returning({ id: stickers.id });
 
-        // Return URL to access the stored image
-        res.json({ url: `/api/stickers/${result[0].id}/image` });
+        // Queue the image generation job
+        const jobId = await queueImageGeneration(prompt, userUUID, result[0].id);
+
+        // Update the sticker with the job ID (convert to string)
+        await db.update(stickers)
+          .set({ jobId: jobId.toString() })
+          .where(eq(stickers.id, result[0].id));
+
+        // Return the sticker ID and job ID
+        res.json({ 
+          id: result[0].id,
+          jobId: jobId.toString(),
+          status: 'pending'
+        });
       } catch (error) {
         if (error instanceof Error && error.message.includes("safety system")) {
           return res.status(400).json({
@@ -120,6 +119,24 @@ export function registerRoutes(app: Express): Server {
       }
     } catch (error) {
       console.error("Sticker generation error:", error instanceof Error ? error.message : String(error));
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  app.get("/api/stickers/job/:jobId", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { jobId } = req.params;
+      
+      // Get the job status
+      const jobStatus = await getJobStatus(jobId);
+
+      if (jobStatus === 'not_found') {
+        return res.status(404).json({ message: 'Job not found' });
+      }
+
+      res.json(jobStatus);
+    } catch (error) {
+      console.error("Job status error:", error instanceof Error ? error.message : String(error));
       res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
     }
   });
@@ -137,13 +154,15 @@ export function registerRoutes(app: Express): Server {
           id: true,
           prompt: true,
           createdAt: true,
+          status: true,
+          jobId: true,
         }
       });
 
-      // Map the results to include image URLs instead of binary data
+      // Map the results to include image URLs for completed stickers
       const mappedStickers = recentStickers.map(sticker => ({
         ...sticker,
-        url: `/api/stickers/${sticker.id}/image`
+        url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined
       }));
 
       res.json(mappedStickers);
@@ -160,6 +179,7 @@ export function registerRoutes(app: Express): Server {
         columns: {
           imageData: true,
           contentType: true,
+          status: true,
         }
       });
 
@@ -167,7 +187,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).send("Sticker not found");
       }
 
-      res.setHeader('Content-Type', sticker.contentType);
+      if (sticker.status !== 'completed' || !sticker.imageData) {
+        return res.status(404).send("Image not ready");
+      }
+
+      res.setHeader('Content-Type', sticker.contentType!);
       res.setHeader('Cache-Control', 'public, max-age=31536000');
       res.send(sticker.imageData);
     } catch (error) {
