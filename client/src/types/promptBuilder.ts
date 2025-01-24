@@ -5,9 +5,7 @@ export type PromptFieldKey = Exclude<keyof PromptFormData, 'prompt'>;
 export interface PromptCard extends PromptOption {
   id: string;
   description?: string;
-  icon?: string;
   image?: string;
-  category?: string;
 }
 
 export interface PromptField {

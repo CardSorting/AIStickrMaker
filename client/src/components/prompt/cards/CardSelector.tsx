@@ -65,14 +65,6 @@ export const CardSelector = ({
               )}
             >
               <div className="space-y-3">
-                {card.icon && (
-                  <div className={cn(
-                    "w-10 h-10 rounded-md flex items-center justify-center text-2xl",
-                    theme.gradient
-                  )}>
-                    {card.icon}
-                  </div>
-                )}
                 {card.image && (
                   <div className="aspect-square overflow-hidden rounded-md bg-muted">
                     <img
@@ -106,15 +98,6 @@ export const CardSelector = ({
                   )}
                 </div>
               </div>
-              {card.category && (
-                <div className={cn(
-                  "absolute top-2 right-2 px-2 py-1 text-xs rounded-full",
-                  "bg-background/50 backdrop-blur-sm border",
-                  theme.colors.border
-                )}>
-                  {card.category}
-                </div>
-              )}
             </button>
           </motion.div>
         );
