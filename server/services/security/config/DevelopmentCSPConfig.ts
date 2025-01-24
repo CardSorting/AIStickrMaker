@@ -11,10 +11,10 @@ export class DevelopmentCSPConfig extends BaseCSPConfig {
 
   getClerkDirectives(): string {
     return this.stringifyDirectives({
-      'script-src': [...this.getClerkDomains(), "'unsafe-inline'", "'unsafe-eval'", 'blob:', "'self'"],
-      'connect-src': [...this.getClerkDomains(), 'wss:', 'ws:', "'self'"],
+      'script-src': [...this.getClerkDomains(), "'unsafe-inline'", "'unsafe-eval'", 'blob:', "'self'", 'https:'],
+      'connect-src': [...this.getClerkDomains(), 'wss:', 'ws:', "'self'", 'http://localhost:*', 'https://localhost:*', 'https:'],
       'frame-src': [...this.getClerkDomains(), "'self'"],
-      'worker-src': ["'self'", 'blob:']
+      'worker-src': ["'self'", 'blob:', 'https:']
     });
   }
 
@@ -28,8 +28,6 @@ export class DevelopmentCSPConfig extends BaseCSPConfig {
   }
 
   getWebSocketDirectives(): string {
-    return this.stringifyDirectives({
-      'connect-src': ["'self'", 'wss:', 'ws:', 'http://localhost:*', 'https://localhost:*']
-    });
+    return this.stringifyDirectives({});
   }
 }
