@@ -9,6 +9,7 @@ interface AnimatedCardProps {
   disabled?: boolean;
   theme: SectionTheme;
   variant?: "item" | "container";
+  noAnimation?: boolean;
 }
 
 const variants = {
@@ -33,8 +34,22 @@ export const AnimatedCard = ({
   onSelect,
   disabled,
   theme,
-  variant = "item"
+  variant = "item",
+  noAnimation = false
 }: AnimatedCardProps) => {
+  // If noAnimation is true, render without motion.div wrapper
+  if (noAnimation) {
+    return (
+      <Card
+        card={card}
+        isSelected={isSelected}
+        onClick={onSelect}
+        disabled={disabled}
+        theme={theme}
+      />
+    );
+  }
+
   return (
     <motion.div
       variants={variants[variant]}

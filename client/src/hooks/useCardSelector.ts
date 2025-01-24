@@ -18,7 +18,7 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
   const activeField = activeSection.fields[activeFieldIndex];
 
   const handleCardSelect = useCallback((card: PromptCard) => {
-    // First set the form value
+    // Set the form value and trigger a re-render
     form.setValue(activeField.key, card.value, {
       shouldValidate: true,
       shouldDirty: true,
@@ -26,23 +26,33 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
     });
 
     const currentSectionIndex = promptSections.findIndex(s => s.title === activeSection.title);
-    const isLastSection = currentSectionIndex === promptSections.length - 1;
     const isLastField = activeFieldIndex === activeSection.fields.length - 1;
+    const isLastSection = currentSectionIndex === promptSections.length - 1;
+    const isBackgroundField = activeField.key === 'background';
 
-    // For the final card in the final section, just set the value without transitioning
-    if (isLastSection && isLastField) {
+    // For the background field, set value without delay or transition
+    if (isBackgroundField) {
       return;
     }
 
-    // Use setTimeout to ensure the form value is set before transitioning
-    setTimeout(() => {
-      if (activeFieldIndex < activeSection.fields.length - 1) {
+    // For other fields, use a delay before transition
+    const timer = setTimeout(() => {
+      // For the last field in the last section, don't transition
+      if (isLastSection && isLastField) {
+        return;
+      }
+
+      // Handle transitions
+      if (!isLastField) {
         setActiveFieldIndex(activeFieldIndex + 1);
-      } else if (currentSectionIndex < promptSections.length - 1) {
+      } else if (!isLastSection) {
         setActiveSection(promptSections[currentSectionIndex + 1]);
         setActiveFieldIndex(0);
       }
-    }, 0);
+    }, 300);
+
+    // Cleanup timer if component unmounts
+    return () => clearTimeout(timer);
   }, [activeField, activeFieldIndex, activeSection, form, promptSections]);
 
   const getSelectedCard = useCallback((fieldKey: PromptFieldKey) => {
