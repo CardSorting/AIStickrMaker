@@ -12,24 +12,39 @@ export class DevelopmentCSPConfig extends BaseCSPConfig {
   getDefaultDirectives(): string {
     return this.stringifyDirectives({
       'default-src': ["'self'"],
-      'img-src': ["'self'", 'data:', ...this.getClerkDomains()],
+      'script-src': [
+        "'self'",
+        "'unsafe-inline'",
+        "'unsafe-eval'",
+        'blob:',
+        'https:',
+        ...this.getClerkDomains()
+      ],
+      'connect-src': [
+        "'self'",
+        'https:',
+        'wss:',
+        'ws:',
+        'http://localhost:*',
+        'https://localhost:*',
+        ...this.getClerkDomains()
+      ],
+      'img-src': ["'self'", 'data:', 'blob:', ...this.getClerkDomains()],
       'style-src': ["'self'", "'unsafe-inline'"],
       'font-src': ["'self'", 'data:'],
-      'worker-src': ["'self'", 'blob:', 'https:']
+      'worker-src': ["'self'", 'blob:', 'https:'],
+      'frame-src': ["'self'", ...this.getClerkDomains()],
+      'object-src': ["'none'"],
+      'base-uri': ["'self'"],
+      'form-action': ["'self'"]
     });
   }
 
   getClerkDirectives(): string {
-    return this.stringifyDirectives({
-      'script-src': [...this.getClerkDomains(), "'unsafe-inline'", "'unsafe-eval'", 'blob:', "'self'", 'https:'],
-      'connect-src': [...this.getClerkDomains(), "'self'", 'https:', 'wss:', 'ws:', 'http://localhost:*', 'https://localhost:*'],
-      'frame-src': [...this.getClerkDomains(), "'self'"]
-    });
+    return this.stringifyDirectives({});
   }
 
   getWebSocketDirectives(): string {
-    return this.stringifyDirectives({
-      'connect-src': ['wss:', 'ws:', 'http://localhost:*', 'https://localhost:*']
-    });
+    return this.stringifyDirectives({});
   }
 }

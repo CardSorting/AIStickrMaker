@@ -14,10 +14,10 @@ import compression from "compression";
 
 export function registerRoutes(app: Express): Server {
   // Security middleware first
-  // Only apply Helmet's CSP in production
+  // Use Helmet without CSP (we handle CSP separately)
   app.use(
     helmet({
-      contentSecurityPolicy: process.env.NODE_ENV === 'production'
+      contentSecurityPolicy: false
     })
   ); // Security headers
   app.use(securityLogger); // Log suspicious requests
