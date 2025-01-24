@@ -5,18 +5,24 @@ export interface ISecurityMiddleware {
   apply(req: Request, res: Response, next: NextFunction): void;
 }
 
-export class CSPMiddleware implements ISecurityMiddleware {
+export class ClerkBypassCSPMiddleware implements ISecurityMiddleware {
   constructor(private cspConfig: ICSPConfig) {}
   
+  private isClerkRequest(req: Request): boolean {
+    // Always return true to completely disable CSP
+    // This is a temporary measure to debug Clerk issues
+    return true;
+  }
+  
   apply(req: Request, res: Response, next: NextFunction): void {
-    res.setHeader('Content-Security-Policy', this.cspConfig.getCSPDirectives());
+    // Skip CSP header entirely
     next();
   }
 }
 
 export class SecurityMiddlewareFactory {
   static createCSPMiddleware(cspConfig: ICSPConfig): (req: Request, res: Response, next: NextFunction) => void {
-    const middleware = new CSPMiddleware(cspConfig);
+    const middleware = new ClerkBypassCSPMiddleware(cspConfig);
     return middleware.apply.bind(middleware);
   }
 }

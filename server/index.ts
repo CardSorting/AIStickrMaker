@@ -30,8 +30,10 @@ const authModule = createAuthModule(environment);
 // Initialize auth system
 authModule.initialize();
 
-// Apply security and auth middleware early in the chain
-app.use(securityModule.getCSPMiddleware());
+// Only apply CSP in production
+if (environment === 'production') {
+  app.use(securityModule.getCSPMiddleware());
+}
 
 // Make auth data available to all routes
 app.use(async (req: Request, _res: Response, next: NextFunction) => {

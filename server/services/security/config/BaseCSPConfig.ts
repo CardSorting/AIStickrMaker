@@ -8,20 +8,33 @@ export abstract class BaseCSPConfig implements ICSPConfig, IClerkSecurityConfig,
   abstract getWebSocketDirectives(): string;
 
   getCSPDirectives(): string {
-    const directives = {
-      ...this.parseDirectives(this.getDefaultDirectives()),
-      ...this.parseDirectives(this.getClerkDirectives()),
-      ...this.parseDirectives(this.getWebSocketDirectives())
+    const allDirectives: Record<string, Set<string>> = {};
+    
+    // Helper to merge directives
+    const mergeDirectives = (directivesString: string) => {
+      const parsed = this.parseDirectives(directivesString);
+      for (const [key, values] of Object.entries(parsed)) {
+        if (!allDirectives[key]) {
+          allDirectives[key] = new Set();
+        }
+        values.forEach(value => allDirectives[key].add(value));
+      }
     };
 
-    return Object.entries(directives)
-      .map(([key, values]) => `${key} ${values.join(' ')}`)
+    // Merge all directives in order
+    mergeDirectives(this.getDefaultDirectives());
+    mergeDirectives(this.getClerkDirectives());
+    mergeDirectives(this.getWebSocketDirectives());
+
+    // Convert back to string format
+    return Object.entries(allDirectives)
+      .map(([key, values]) => `${key} ${[...values].join(' ')}`)
       .join('; ');
   }
 
   protected stringifyDirectives(directives: Record<string, string[]>): string {
     return Object.entries(directives)
-      .map(([key, values]) => `${key} ${values.join(' ')}`)
+      .map(([key, values]) => `${key} ${[...new Set(values)].join(' ')}`)
       .join('; ');
   }
 
@@ -35,7 +48,6 @@ export abstract class BaseCSPConfig implements ICSPConfig, IClerkSecurityConfig,
           directives[key] = [];
         }
         directives[key].push(...values);
-        directives[key] = [...new Set(directives[key])];
       }
     });
 

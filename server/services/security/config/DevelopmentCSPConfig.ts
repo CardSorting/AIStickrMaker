@@ -9,25 +9,27 @@ export class DevelopmentCSPConfig extends BaseCSPConfig {
     ];
   }
 
-  getClerkDirectives(): string {
-    return this.stringifyDirectives({
-      'script-src': [...this.getClerkDomains(), "'unsafe-inline'", "'unsafe-eval'", 'blob:', "'self'", 'https:'],
-      'connect-src': [...this.getClerkDomains(), 'wss:', 'ws:', "'self'", 'http://localhost:*', 'https://localhost:*', 'https:'],
-      'frame-src': [...this.getClerkDomains(), "'self'"],
-      'worker-src': ["'self'", 'blob:', 'https:']
-    });
-  }
-
   getDefaultDirectives(): string {
     return this.stringifyDirectives({
       'default-src': ["'self'"],
       'img-src': ["'self'", 'data:', ...this.getClerkDomains()],
       'style-src': ["'self'", "'unsafe-inline'"],
-      'font-src': ["'self'", 'data:']
+      'font-src': ["'self'", 'data:'],
+      'worker-src': ["'self'", 'blob:', 'https:']
+    });
+  }
+
+  getClerkDirectives(): string {
+    return this.stringifyDirectives({
+      'script-src': [...this.getClerkDomains(), "'unsafe-inline'", "'unsafe-eval'", 'blob:', "'self'", 'https:'],
+      'connect-src': [...this.getClerkDomains(), "'self'", 'https:', 'wss:', 'ws:', 'http://localhost:*', 'https://localhost:*'],
+      'frame-src': [...this.getClerkDomains(), "'self'"]
     });
   }
 
   getWebSocketDirectives(): string {
-    return this.stringifyDirectives({});
+    return this.stringifyDirectives({
+      'connect-src': ['wss:', 'ws:', 'http://localhost:*', 'https://localhost:*']
+    });
   }
 }
