@@ -20,13 +20,13 @@ export default function Dashboard() {
     recentStickers,
     isLoading,
     error,
-    refetchProfile,
+    refetchRecent,
   } = useSocial();
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => api.uploadImage(file),
     onSuccess: () => {
-      refetchProfile();
+      refetchRecent();
       toast({
         title: "Image uploaded!",
         description: "Your image has been analyzed and converted to a sticker.",
@@ -44,7 +44,7 @@ export default function Dashboard() {
   const generateMutation = useMutation({
     mutationFn: (prompt: string) => api.generateSticker(prompt),
     onSuccess: () => {
-      refetchProfile();
+      refetchRecent();
       toast({
         title: "Sticker generated!",
         description: "Your new sticker is ready to download.",
@@ -161,11 +161,11 @@ export default function Dashboard() {
                 <p className="text-muted-foreground mb-4">
                   {error instanceof Error ? error.message : "Failed to load stickers"}
                 </p>
-                <Button onClick={() => refetchProfile()}>Try Again</Button>
+                <Button onClick={() => refetchRecent()}>Try Again</Button>
               </div>
             ) : (
               <StickerGrid
-                stickers={recentStickers?.stickers || []}
+                stickers={(recentStickers && 'stickers' in recentStickers) ? recentStickers.stickers : []}
                 onDownload={handleDownload}
               />
             )}

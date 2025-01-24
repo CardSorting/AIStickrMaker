@@ -28,11 +28,14 @@ export function useSocial(profileUserId?: string) {
   const {
     data: recentStickers,
     isLoading: isLoadingRecent,
-    error: recentError
+    error: recentError,
+    refetch: refetchRecent
   } = useQuery<RecentStickersResponse>({
-    queryKey: ["/api/stickers/recent"],
+    queryKey: ["/api/stickers/recent", Date.now()],
     queryFn: () => api.getRecentStickers(),
     enabled: !!currentUserId,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   // Update profile mutation
@@ -180,6 +183,7 @@ export function useSocial(profileUserId?: string) {
     isLoading: isLoadingProfile || isLoadingRecent,
     error: profileError || recentError,
     refetchProfile,
+    refetchRecent,
     updateProfile: updateProfileMutation.mutate,
     isUpdating: updateProfileMutation.isPending,
     follow: followMutation.mutate,

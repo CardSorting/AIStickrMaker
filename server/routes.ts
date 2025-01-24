@@ -183,7 +183,7 @@ export function registerRoutes(app: Express): Server {
         isLiked: sticker.likes.some(like => like.userId === userUUID)
       }));
 
-      res.json(mappedStickers);
+      res.json({ stickers: mappedStickers });
     } catch (error) {
       console.error("Error fetching recent stickers:", error instanceof Error ? error.message : String(error));
       res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
