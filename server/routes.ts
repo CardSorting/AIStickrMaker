@@ -157,7 +157,6 @@ export function registerRoutes(app: Express): Server {
       const userUUID = await getUserUUID(req.auth!.userId);
       
       const recentStickers = await db.query.stickers.findMany({
-        where: (stickers, { eq }) => eq(stickers.userId, userUUID),
         orderBy: [desc(stickers.createdAt)],
         limit: 12,
         columns: {
