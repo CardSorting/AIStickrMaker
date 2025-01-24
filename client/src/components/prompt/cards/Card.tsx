@@ -25,21 +25,28 @@ export const Card = ({
     <button
       type="button"
       onClick={(e) => {
+        // Prevent event bubbling
+        e.preventDefault();
         e.stopPropagation();
+
+        // Prevent click if disabled
+        if (disabled) return;
+
         console.log('Card clicked:', card.id, card.value);
-        if (!disabled) {
+
+        // Use requestAnimationFrame to ensure click is handled after any animations
+        requestAnimationFrame(() => {
           console.log('Calling onClick handler');
           onClick();
           console.log('onClick handler called');
-        }
+        });
       }}
       disabled={disabled}
       className={cn(
-        // Base styles without transitions
+        // Base styles without any transitions or animations
         "w-full rounded-lg p-4 text-left border-2 cursor-pointer select-none outline-none block overflow-hidden",
-        // Only apply interactive animations if not disabled and animations are enabled
-        !disabled && !noAnimation && cardStyles.interactive,
-        disabled && cardStyles.disabled,
+        // Disable all interactive styles for background cards
+        disabled && "opacity-50 cursor-not-allowed",
         isSelected
           ? cn(
               "border-primary shadow-lg shadow-primary/20 bg-gradient-to-br from-primary/10 to-secondary/10",
@@ -48,9 +55,7 @@ export const Card = ({
             )
           : cn(
               "border-muted/50 bg-card",
-              !noAnimation && "hover:border-primary/50 hover:bg-gradient-to-br hover:from-primary/5 hover:to-secondary/5",
-              theme.colors.text.base,
-              !noAnimation && theme.segment.hover
+              theme.colors.text.base
             )
       )}
     >

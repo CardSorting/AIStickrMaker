@@ -13,39 +13,43 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
   const [activeSection, setActiveSection] = useState<PromptSection>(promptSections[0]);
   const [activeFieldIndex, setActiveFieldIndex] = useState(0);
 
-  const service = createPromptBuilderService(promptSections, form.getValues());
+  // Watch form values for live updates
+  const formValues = form.watch();
+  const service = createPromptBuilderService(promptSections, formValues);
 
   const activeField = activeSection.fields[activeFieldIndex];
 
-  const handleCardSelect = useCallback((card: PromptCard) => {
+  const handleCardSelect = useCallback(async (card: PromptCard) => {
     const isBackgroundField = activeField.key === 'background';
 
-    // For background field, set immediately and return
+    // For background field, set value and update form state immediately
     if (isBackgroundField) {
       console.log('Background field selected:', card.value);
       
-      // Force synchronous update for background field
-      form.setValue(activeField.key, card.value, {
-        shouldValidate: true,
-        shouldDirty: true,
-        shouldTouch: true
-      });
+      try {
+        // Update form state for background field
+        await form.setValue(activeField.key, card.value, {
+          shouldValidate: true,
+          shouldDirty: true,
+          shouldTouch: true
+        });
 
-      // Verify value was set
-      const newValue = form.getValues(activeField.key);
-      console.log('New form value:', newValue);
-      console.log('Form values:', form.getValues());
+        // Force form state update and validation
+        await Promise.all([
+          form.trigger(activeField.key),
+          // Notify parent components of update
+          form.handleSubmit(() => {})()
+        ]);
 
-      // Trigger immediate validation and update
-      form.trigger(activeField.key).then(() => {
-        console.log('Form triggered, current values:', form.getValues());
-      });
-
+        console.log('Updated form values:', form.getValues());
+      } catch (error) {
+        console.error('Error updating form:', error);
+      }
       return;
     }
 
     // For non-background fields, proceed with normal flow
-    form.setValue(activeField.key, card.value, {
+    await form.setValue(activeField.key, card.value, {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true
