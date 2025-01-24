@@ -1,12 +1,17 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { CuratedSticker, Category, Tag, FeedFilters } from "@/types/categorization";
 import { CategoryService, TagService, SocialFeedService } from "@/services/categorization";
-
-const categoryService = new CategoryService();
-const tagService = new TagService();
-const feedService = new SocialFeedService();
+import { useApi } from "@/lib/api";
 
 export function useSocialFeed() {
+  const api = useApi();
+  
+  // Initialize services with the API instance
+  const services = useMemo(() => ({
+    categoryService: new CategoryService(api),
+    tagService: new TagService(api),
+    feedService: new SocialFeedService(api)
+  }), [api]);
   const [stickers, setStickers] = useState<CuratedSticker[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [trendingTags, setTrendingTags] = useState<Tag[]>([]);
@@ -22,29 +27,29 @@ export function useSocialFeed() {
   const loadMetadata = useCallback(async () => {
     try {
       const [categoriesData, tagsData] = await Promise.all([
-        categoryService.getCategories(),
-        tagService.getTrendingTags(),
+        services.categoryService.getCategories(),
+        services.tagService.getTrendingTags(),
       ]);
       setCategories(categoriesData);
       setTrendingTags(tagsData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load feed metadata");
     }
-  }, []);
+  }, [services]);
 
   // Load feed with current filters
   const loadFeed = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const feedStickers = await feedService.getFeed(filters);
+      const feedStickers = await services.feedService.getFeed(filters);
       setStickers(feedStickers);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load feed");
     } finally {
       setIsLoading(false);
     }
-  }, [filters]);
+  }, [filters, services]);
 
   // Initialize feed
   useEffect(() => {

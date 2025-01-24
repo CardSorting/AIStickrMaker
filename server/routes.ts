@@ -14,7 +14,30 @@ import compression from "compression";
 
 export function registerRoutes(app: Express): Server {
   // Security middleware first
-  app.use(helmet()); // Security headers
+  // Configure Helmet with development-friendly CSP
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: [
+            "'self'",
+            "'unsafe-inline'", // Required for Vite's development server
+            "'unsafe-eval'", // Required for React refresh
+            "https:", // Allow loading scripts from HTTPS sources
+          ],
+          connectSrc: ["'self'", "ws:", "wss:"], // Allow WebSocket connections for HMR
+          imgSrc: ["'self'", "data:", "blob:"], // Allow images from data URLs
+          styleSrc: ["'self'", "'unsafe-inline'"], // Allow inline styles
+          fontSrc: ["'self'", "data:"], // Allow loading fonts from data URLs
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+        },
+      },
+    })
+  ); // Security headers
   app.use(securityLogger); // Log suspicious requests
 
   // Essential middleware

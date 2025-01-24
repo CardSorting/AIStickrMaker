@@ -25,7 +25,7 @@ export interface ISocialFeedService {
 
 // Implementation using the API client
 export class CategoryService implements ICategoryService {
-  constructor(private readonly api = useApi()) {}
+  constructor(private readonly api: ReturnType<typeof useApi>) {}
 
   async getCategories(): Promise<Category[]> {
     return this.api.getCategories();
@@ -37,7 +37,7 @@ export class CategoryService implements ICategoryService {
 }
 
 export class TagService implements ITagService {
-  constructor(private readonly api = useApi()) {}
+  constructor(private readonly api: ReturnType<typeof useApi>) {}
 
   async getTrendingTags(): Promise<Tag[]> {
     return this.api.getTrendingTags();
@@ -53,7 +53,7 @@ export class TagService implements ITagService {
 }
 
 export class StickerCurationService implements IStickerCurationService {
-  constructor(private readonly api = useApi()) {}
+  constructor(private readonly api: ReturnType<typeof useApi>) {}
 
   async addCategories(stickerId: string, categoryIds: string[]): Promise<void> {
     await this.api.addCategoriesToSticker(stickerId, categoryIds);
@@ -73,7 +73,7 @@ export class StickerCurationService implements IStickerCurationService {
 }
 
 export class SocialFeedService implements ISocialFeedService {
-  constructor(private readonly api = useApi()) {}
+  constructor(private readonly api: ReturnType<typeof useApi>) {}
 
   async getFeed(filters: FeedFilters): Promise<CuratedSticker[]> {
     return this.api.getFeed(filters);
