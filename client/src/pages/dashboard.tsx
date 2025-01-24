@@ -62,16 +62,38 @@ export default function Dashboard() {
     }
   }, [generationError, toast]);
 
-  // Show toast on completion
+  // Handle completion and refetch
   useEffect(() => {
     if (status === "completed") {
-      toast({
-        title: "Sticker generated!",
-        description: "Your new sticker is ready to download.",
+      // Refetch first to ensure we have the latest data
+      refetchRecent().then(() => {
+        // Show success toast after a small delay
+        setTimeout(() => {
+          toast({
+            title: "Sticker generated!",
+            description: "Your new sticker is ready to download.",
+          });
+        }, 500);
       });
-      refetchRecent();
     }
   }, [status, toast, refetchRecent]);
+
+  // Optimistically update UI on status changes
+  useEffect(() => {
+    const shouldRefetch = 
+      status === "completed" || 
+      status === "failed" || 
+      (status === "idle" && progress === 100);
+
+    if (shouldRefetch) {
+      // Add a small delay to ensure backend is ready
+      const timer = setTimeout(() => {
+        refetchRecent();
+      }, 1000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [status, progress, refetchRecent]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

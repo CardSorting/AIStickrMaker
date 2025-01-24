@@ -1,7 +1,8 @@
 import { useApi } from "@/lib/api";
 import { useAuth } from "@clerk/clerk-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, Query } from "@tanstack/react-query";
 import type { Profile, SocialSticker } from "@/types/social";
+import { useState, useEffect } from "react";
 
 interface RecentStickersResponse {
   stickers: SocialSticker[];
@@ -26,7 +27,23 @@ export function useSocial(profileUserId?: string) {
     staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
-  // Get recent stickers
+  // Track if a sticker is being generated
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Watch for sticker generation status
+  useEffect(() => {
+    const subscription = queryClient.getQueryCache().subscribe((event) => {
+      if (event?.query.queryKey[0] === "jobStatus") {
+        const data = event.query.state.data as { state?: string } | undefined;
+        setIsGenerating(data?.state === "active" || data?.state === "pending");
+      }
+    });
+    return () => {
+      subscription();
+    };
+  }, [queryClient]);
+
+  // Get recent stickers with dynamic stale time
   const {
     data: recentStickers,
     isLoading: isLoadingRecent,
@@ -36,8 +53,8 @@ export function useSocial(profileUserId?: string) {
     queryKey: ["/api/stickers/recent"],
     queryFn: () => api.getRecentStickers(),
     enabled: !!currentUserId,
-    refetchInterval: false,
-    staleTime: 30000, // Consider data fresh for 30 seconds
+    refetchInterval: isGenerating ? 1000 : false, // Poll during generation
+    staleTime: isGenerating ? 0 : 30000, // No cache during generation
   });
 
   // Update profile mutation

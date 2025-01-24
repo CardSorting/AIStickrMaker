@@ -45,9 +45,14 @@ export function useStickerGeneration() {
     refetchInterval: (query: Query<JobStatus, Error>) => {
       const data = query.state.data;
       
-      // Stop polling for terminal states
-      if (!data || ["completed", "failed"].includes(data.state)) {
-        return false;
+      // Keep polling briefly even after completion to ensure UI updates
+      if (!data) return false;
+      
+      if (["completed", "failed"].includes(data.state)) {
+        const completedAt = query.state.dataUpdatedAt;
+        const timeSinceCompletion = Date.now() - completedAt;
+        // Keep polling for 2 seconds after completion
+        return timeSinceCompletion < 2000 ? 500 : false;
       }
 
       // Calculate backoff based on attempts and progress
@@ -71,25 +76,26 @@ export function useStickerGeneration() {
       return interval;
     },
     retry: false,
+    // Keep data around briefly after query is disabled
+    gcTime: 2000,
   });
 
   // Handle job completion and cleanup
   useEffect(() => {
     if (jobStatus?.state === "completed" || jobStatus?.state === "failed") {
-      // Clear active job
-      setActiveJobId(null);
-      
       // Invalidate recent stickers query to show new sticker
       if (jobStatus.state === "completed") {
         queryClient.invalidateQueries({ queryKey: ["/api/stickers/recent"] });
       }
       
-      // Clear job status from cache after delay
-      setTimeout(() => {
-        queryClient.removeQueries({ queryKey: ["jobStatus", activeJobId] });
-      }, 5000); // Clear after 5 seconds
+      // Clear active job after a short delay to allow UI to update
+      const timer = setTimeout(() => {
+        setActiveJobId(null);
+      }, 2000);
+      
+      return () => clearTimeout(timer);
     }
-  }, [jobStatus?.state, activeJobId, queryClient]);
+  }, [jobStatus?.state, queryClient]);
 
   // Enhanced status computation with error handling
   const status = jobStatus?.state || (generateMutation.isPending ? "pending" : "idle");
