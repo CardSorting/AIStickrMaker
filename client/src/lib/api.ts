@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/clerk-react";
+import { useMemo } from "react";
 
 interface ApiOptions {
   token?: string;
@@ -191,7 +192,7 @@ export async function getFeed(filters: { categories?: string[]; tags?: string[];
 export function useApi() {
   const { getToken } = useAuth();
 
-  return {
+  return useMemo(() => ({
     generateSticker: async (prompt: string) => {
       const token = await getToken();
       if (!token) throw new Error('Authentication required');
@@ -293,5 +294,5 @@ export function useApi() {
       if (!token) throw new Error('Authentication required');
       return getFeed(filters, token);
     },
-  };
+  }), [getToken]);
 }

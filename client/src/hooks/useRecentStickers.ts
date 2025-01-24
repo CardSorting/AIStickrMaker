@@ -21,10 +21,10 @@ export function useRecentStickers() {
     }
   }, [api]);
 
-  // Load stickers on mount
+  // Load stickers on mount only
   useEffect(() => {
     loadStickers();
-  }, [loadStickers]);
+  }, []); // Empty dependency array to run only on mount
 
   return {
     stickers,
