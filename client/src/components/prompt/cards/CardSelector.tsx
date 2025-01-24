@@ -48,17 +48,19 @@ export const CardSelector = ({
               disabled={disabled}
               className={cn(
                 "w-full rounded-lg p-4 text-left transition-all duration-300",
-                "border-2 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2",
+                "border-2 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-offset-2",
                 "relative overflow-hidden group-hover:scale-[1.02]",
                 disabled && "opacity-50 cursor-not-allowed hover:scale-100",
                 isSelected
                   ? cn(
-                      "border-current",
+                      "border-primary shadow-lg shadow-primary/20",
+                      "bg-gradient-to-br from-primary/10 to-secondary/10",
                       theme.colors.text.base,
                       theme.segment.selected
                     )
                   : cn(
-                      "border-muted bg-card hover:border-current",
+                      "border-muted/50 bg-card hover:border-primary/50",
+                      "hover:bg-gradient-to-br hover:from-primary/5 hover:to-secondary/5",
                       theme.colors.text.base,
                       theme.segment.hover
                     )
@@ -66,14 +68,18 @@ export const CardSelector = ({
             >
               <div className="space-y-3">
                 {card.image && (
-                  <div className="aspect-square overflow-hidden rounded-md bg-muted">
-                    <img
-                      src={card.image}
-                      alt={card.label}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
+                <div className={cn(
+                  "aspect-square overflow-hidden rounded-md bg-muted",
+                  "transition-transform duration-300 group-hover:scale-[1.02]",
+                  isSelected && "ring-2 ring-primary ring-offset-2"
+                )}>
+                  <img
+                    src={card.image}
+                    alt={card.label}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+              )}
                 <div>
                   <div className="flex items-center justify-between">
                     <p className={cn(
@@ -84,11 +90,11 @@ export const CardSelector = ({
                     </p>
                     {isSelected && (
                       <CheckCircle2 
-                        className={cn(
-                          "w-5 h-5 ml-2 animate-in fade-in zoom-in",
-                          theme.colors.text.dark
-                        )} 
-                      />
+                      className={cn(
+                        "w-5 h-5 ml-2 text-primary animate-in fade-in zoom-in",
+                        "drop-shadow-glow"
+                      )} 
+                    />
                     )}
                   </div>
                   {card.description && (

@@ -2,7 +2,8 @@ import { PromptOption } from "@/types/prompt";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
 
 interface PromptBuilderSelectProps {
   placeholder: string;
@@ -11,14 +12,18 @@ interface PromptBuilderSelectProps {
   disabled?: boolean;
   value?: string;
   description?: string;
+  active?: boolean;
 }
 
 export const PromptBuilderSelect = forwardRef<HTMLButtonElement, PromptBuilderSelectProps>(
-  ({ placeholder, options, onValueChange, disabled = false, value, description }, ref) => {
+  ({ placeholder, options, onValueChange, disabled = false, value, description, active }, ref) => {
     const isSelected = Boolean(value);
 
     return (
-      <div className="space-y-1.5">
+      <motion.div 
+        className="space-y-1.5"
+        layout
+      >
         <label className="text-sm font-medium text-muted-foreground">
           {placeholder}
           {description && (
@@ -32,9 +37,10 @@ export const PromptBuilderSelect = forwardRef<HTMLButtonElement, PromptBuilderSe
             ref={ref}
             className={cn(
               "w-full transition-all duration-200 min-h-[2.75rem]",
-              "bg-gradient-to-r from-transparent to-transparent hover:from-primary/5 hover:to-primary/5",
-              "data-[state=open]:from-primary/5 data-[state=open]:to-primary/5",
-              isSelected && "border-primary/20 ring-1 ring-primary/20"
+              "bg-background rounded-md p-3 relative border",
+              "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+              "cursor-pointer hover:bg-accent hover:text-accent-foreground",
+              active && "ring-2 ring-primary ring-offset-1 shadow-lg"
             )}
           >
             <SelectValue 
@@ -45,22 +51,31 @@ export const PromptBuilderSelect = forwardRef<HTMLButtonElement, PromptBuilderSe
                 </span>
               } 
             />
+             {isSelected && active && (
+              <motion.div 
+                layoutId="active-indicator"
+                className="absolute -top-2 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary shadow-md" />
+            )}
           </SelectTrigger>
           <SelectContent>
-            <div className="p-2">
+            <motion.div 
+              className="p-2"
+              layout
+            >
               {options.map((option) => (
                 <SelectItem 
                   key={option.value} 
                   value={option.value}
-                  className="rounded-md transition-colors hover:bg-muted focus:bg-muted"
+                  className="rounded-md transition-colors hover:bg-muted focus:bg-muted flex items-center justify-between"
                 >
-                  {option.label}
+                  <span className="font-semibold">{option.label}</span>
+                   {isSelected && <CheckCircle2 className="w-4 h-4 ml-2 text-primary animate-in fade-in zoom-in" />}
                 </SelectItem>
               ))}
-            </div>
+            </motion.div>
           </SelectContent>
         </Select>
-      </div>
+      </motion.div>
     );
   }
 );

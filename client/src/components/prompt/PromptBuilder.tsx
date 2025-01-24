@@ -7,6 +7,18 @@ import { useCardSelector } from "@/hooks/useCardSelector";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
+const promptFieldColors: { [key: string]: string } = {
+  character: "text-primary",
+  expression: "text-secondary",
+  accessory: "text-accent",
+  details: "text-emerald-500",
+  mood: "text-violet-500",
+  style: "text-orange-500",
+  colorScheme: "text-sky-500",
+  background: "text-pink-500",
+};
+
+
 interface PromptBuilderProps {
   form: UseFormReturn<PromptFormData>;
   onSubmit: () => void;
@@ -26,20 +38,79 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
   return (
     <div className="space-y-8">
       {/* Preview & Progress */}
-      <div className="p-8 bg-card rounded-xl shadow-md border relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10 opacity-60" />
+      <div className="p-8 bg-card rounded-xl shadow-lg border-2 border-primary/20 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/15 to-secondary/15 opacity-70" />
         <div className="relative">
           <div className="mb-6">
-            <h3 className="text-xl font-semibold tracking-tight mb-2">{activeSection.title}</h3>
+            <h3 className="text-2xl font-semibold tracking-tight mb-3 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              {activeSection.title}
+            </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">{activeSection.description}</p>
           </div>
 
-          <div className="relative bg-background/90 backdrop-blur-sm rounded-lg p-8 text-foreground shadow-md border border-primary/10">
-            <div className="absolute -inset-[1px] bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 rounded-lg -z-10" />
-            <h4 className="text-sm font-medium text-primary/60 mb-4 uppercase tracking-wider">Prompt Preview</h4>
-            <p className="text-lg leading-relaxed font-medium">
-              {promptText}
-            </p>
+          <div className="relative bg-background/95 backdrop-blur-sm rounded-lg p-8 text-foreground shadow-lg border-2 border-primary/20">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/15 to-secondary/15 opacity-70 rounded-lg -z-10" />
+            
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-sm font-medium text-primary/80 uppercase tracking-wider">Prompt Preview</h4>
+                <span className="text-xs text-muted-foreground">
+                  {activeField.key} ({Object.keys(form.getValues()).filter((key): key is keyof PromptFormData => 
+                    key in form.getValues() && Boolean(form.getValues()[key as keyof PromptFormData])
+                  ).length} / {(Object.keys(form.getValues()) as Array<keyof PromptFormData>).length})
+                </span>
+              </div>
+              <p className="text-lg leading-relaxed font-medium">
+                {Object.keys(promptFieldColors).reduce(
+                  (promptSegments, fieldKey) => {
+                    let newSegments: any[] = [];
+                    promptSegments.forEach((segment) => {
+                      if (typeof segment === 'string') {
+                        segment.split(fieldKey).forEach((text, index, arr) => {
+                          if (index < arr.length - 1) {
+                            newSegments.push(text);
+                            newSegments.push({ field: fieldKey });
+                          } else {
+                            newSegments.push(text);
+                          }
+                        });
+                      } else {
+                        newSegments.push(segment);
+                      }
+                    });
+                    return newSegments;
+                  },
+                  [promptText] as any[]
+                ).map((segment, index) => {
+                  if (typeof segment === 'string') {
+                    return segment;
+                  } else {
+                    const colorClass = promptFieldColors[segment.field];
+                    const isCurrentActiveField = segment.field === activeField.key;
+                    const hasValue = form.getValues()[segment.field as keyof PromptFormData];
+                    const bgColorClass = isCurrentActiveField
+                      ? "bg-primary/20"
+                      : hasValue
+                        ? "bg-primary/10" // More prominent background for previous selections
+                        : "bg-muted/50";
+
+                    return (
+                      <motion.span 
+                        key={index}
+                        layoutId={isCurrentActiveField ? "active-segment" : undefined}
+                        className={cn(
+                          "px-2 py-0.5 rounded font-bold", // Embolden the prompt field labels
+                          colorClass,
+                          bgColorClass
+                        )}
+                      >
+                        {segment.field}
+                      </motion.span>
+                    );
+                  }
+                })}
+              </p>
+            </div>
           </div>
         </div>
       </div>
