@@ -17,7 +17,11 @@ async function fetchWithAuth(url: string, options: RequestInit = {}, apiOptions:
   });
 
   if (!response.ok) {
-    throw new Error(await response.text());
+    const errorText = await response.text();
+    if (response.status === 401) {
+      throw new Error("Please sign in to continue");
+    }
+    throw new Error(errorText);
   }
 
   return response;

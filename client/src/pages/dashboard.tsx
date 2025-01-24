@@ -8,6 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { generateSticker, getRecentStickers, uploadImage } from "@/lib/api";
 import { Loader2, Download, Sparkles, Upload } from "lucide-react";
 import { useState, useRef } from "react";
+import { useAuth } from "@clerk/clerk-react";
 
 type FormData = {
   prompt: string;
@@ -15,6 +16,7 @@ type FormData = {
 
 export default function Home() {
   const { toast } = useToast();
+  const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
   const [selectedSticker, setSelectedSticker] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -24,8 +26,20 @@ export default function Home() {
     },
   });
 
-  const { data: recentStickers, refetch: refetchStickers } = useQuery({
+  const { data: recentStickers, refetch: refetchStickers, isError, error, isLoading } = useQuery({
+    enabled: isAuthLoaded && isSignedIn,
     queryKey: ["/api/stickers/recent"],
+    queryFn: () => getRecentStickers(),
+    retry: (failureCount, error) => {
+      // Don't retry on 401 unauthorized errors
+      if (error instanceof Error && error.message.includes('401')) {
+        return false;
+      }
+      // Retry other errors up to 3 times
+      return failureCount < 3;
+    },
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const uploadMutation = useMutation({
@@ -98,8 +112,25 @@ export default function Home() {
         </div>
 
         <div className="grid gap-6">
-          <Card>
-            <CardContent className="pt-6">
+          {!isAuthLoaded ? (
+            <Card>
+              <CardContent className="py-6 text-center">
+                <Loader2 className="h-5 w-5 animate-spin mx-auto" />
+                <p className="text-muted-foreground mt-2">Loading...</p>
+              </CardContent>
+            </Card>
+          ) : !isSignedIn ? (
+            <Card>
+              <CardContent className="py-6 text-center">
+                <p className="text-muted-foreground mb-4">Please sign in to create stickers</p>
+                <Button variant="outline" onClick={() => window.location.href = "/sign-in"}>
+                  Sign In
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
               <div className="flex flex-col gap-4">
                 <div>
                   <input
@@ -156,12 +187,35 @@ export default function Home() {
                   </form>
                 </Form>
               </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {recentStickers?.map((sticker: { id: string, url: string, prompt: string }) => (
+        <div className="mt-8">
+          {isLoading ? (
+            <div className="text-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+              <p className="text-muted-foreground">Loading your stickers...</p>
+            </div>
+          ) : isError ? (
+            <div className="text-center py-12 bg-background rounded-lg border">
+              <p className="text-muted-foreground mb-4">
+                {error instanceof Error ? error.message : "Failed to load stickers"}
+              </p>
+              <Button onClick={() => refetchStickers()}>Try Again</Button>
+            </div>
+          ) : !recentStickers?.length ? (
+            <div className="text-center py-12 bg-background rounded-lg border">
+              <h3 className="text-lg font-semibold mb-2">No stickers yet</h3>
+              <p className="text-muted-foreground mb-4">
+                Generate your first sticker using the form above!
+              </p>
+              <Sparkles className="h-8 w-8 mx-auto text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {recentStickers.map((sticker: { id: string, url: string, prompt: string }) => (
             <Card 
               key={sticker.id}
               className={`cursor-pointer transition-all ${
@@ -190,7 +244,9 @@ export default function Home() {
                 </Button>
               </CardContent>
             </Card>
-          ))}
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
