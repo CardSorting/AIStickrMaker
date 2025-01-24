@@ -15,17 +15,36 @@ config({ path: join(projectRoot, '.env') });
 console.log('Environment loaded from:', join(projectRoot, '.env'));
 
 import express, { type Request, Response, NextFunction } from "express";
+import './types/express';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { createSecurityModule } from "./modules/SecurityModule";
+import { createAuthModule } from "./modules/AuthModule";
 
 const app = express();
 
-// Create security module with current environment
-const securityModule = createSecurityModule(app.get('env'));
+// Initialize modules with current environment
+const environment = app.get('env');
+const securityModule = createSecurityModule(environment);
+const authModule = createAuthModule(environment);
 
-// Apply security middleware early in the chain
+// Initialize auth system
+authModule.initialize();
+
+// Apply security and auth middleware early in the chain
 app.use(securityModule.getCSPMiddleware());
+
+// Make auth data available to all routes
+app.use(async (req: Request, _res: Response, next: NextFunction) => {
+  try {
+    const getAuthData = authModule.getAuthData();
+    req.auth = await getAuthData(req);
+    next();
+  } catch (error) {
+    console.error('Error setting auth data:', error);
+    next(error);
+  }
+});
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
