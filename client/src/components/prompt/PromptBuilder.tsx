@@ -111,6 +111,15 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
     return sections[sections.length - 1].title;
   };
 
+  const getActiveField = (section: typeof sections[0]) => {
+    for (const field of section.fields) {
+      if (!values[field.key]) {
+        return field;
+      }
+    }
+    return section.fields[section.fields.length - 1];
+  };
+
   const getFieldSection = (field: keyof PromptFormData) => {
     for (const section of sections) {
       if (section.fields.some(f => f.key === field)) {
@@ -209,6 +218,8 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
 
             if (!isActive) return null;
 
+            const activeField = getActiveField(section);
+
             return (
               <div 
                 key={section.title}
@@ -234,18 +245,16 @@ export const PromptBuilder = ({ form, onSubmit, isGenerating }: PromptBuilderPro
                     <p className="mt-1 text-sm text-muted-foreground">{sectionStyle.description}</p>
                   </div>
                   <div className="grid md:grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
-                    {section.fields.map((field) => (
-                      <PromptBuilderSelect
-                        key={field.key}
-                        ref={(el) => selectRefs.current[field.key] = el}
-                        placeholder={field.label}
-                        description={fieldDescriptions[field.key]}
-                        options={promptBuilderConfig[field.key as ConfigKey]}
-                        onValueChange={(value) => form.setValue(field.key, value)}
-                        disabled={isGenerating}
-                        value={values[field.key]}
-                      />
-                    ))}
+                    <PromptBuilderSelect
+                      key={activeField.key}
+                      ref={(el) => selectRefs.current[activeField.key] = el}
+                      placeholder={activeField.label}
+                      description={fieldDescriptions[activeField.key]}
+                      options={promptBuilderConfig[activeField.key as ConfigKey]}
+                      onValueChange={(value) => form.setValue(activeField.key, value)}
+                      disabled={isGenerating}
+                      value={values[activeField.key]}
+                    />
                   </div>
                 </div>
               </div>
