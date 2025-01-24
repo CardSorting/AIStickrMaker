@@ -1,7 +1,11 @@
 import { useApi } from "@/lib/api";
 import { useAuth } from "@clerk/clerk-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Profile } from "@/types/social";
+import type { Profile, SocialSticker } from "@/types/social";
+
+interface RecentStickersResponse {
+  stickers: SocialSticker[];
+}
 
 export function useSocial(profileUserId?: string) {
   const api = useApi();
@@ -11,13 +15,24 @@ export function useSocial(profileUserId?: string) {
   // Get profile data
   const {
     data: profile,
-    isLoading,
-    error,
+    isLoading: isLoadingProfile,
+    error: profileError,
     refetch: refetchProfile
   } = useQuery<Profile>({
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
     queryFn: () => api.getProfile(profileUserId || currentUserId!),
     enabled: !!currentUserId && (!!profileUserId || !!currentUserId),
+  });
+
+  // Get recent stickers
+  const {
+    data: recentStickers,
+    isLoading: isLoadingRecent,
+    error: recentError
+  } = useQuery<RecentStickersResponse>({
+    queryKey: ["/api/stickers/recent"],
+    queryFn: () => api.getRecentStickers(),
+    enabled: !!currentUserId,
   });
 
   // Update profile mutation
@@ -51,38 +66,119 @@ export function useSocial(profileUserId?: string) {
     },
   });
 
-  // Like sticker mutation
+  // Like sticker mutation with optimistic update
   const likeMutation = useMutation({
     mutationFn: (stickerId: string) => api.likeSticker(stickerId),
-    onSuccess: (_, stickerId) => {
-      // Invalidate both profile and recent stickers queries
-      queryClient.invalidateQueries({
-        queryKey: [`/api/profile/${profileUserId}`],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["/api/stickers/recent"],
-      });
+    onMutate: async (stickerId) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: [`/api/profile/${profileUserId}`] });
+      await queryClient.cancelQueries({ queryKey: ["/api/stickers/recent"] });
+
+      // Snapshot current data
+      const previousProfile = queryClient.getQueryData<Profile>([`/api/profile/${profileUserId}`]);
+      const previousRecent = queryClient.getQueryData<RecentStickersResponse>(["/api/stickers/recent"]);
+
+      // Helper function to update a sticker
+      const updateSticker = (sticker: SocialSticker): SocialSticker => 
+        sticker.id === stickerId 
+          ? { ...sticker, isLiked: true, likeCount: sticker.likeCount + 1 }
+          : sticker;
+
+      // Optimistically update profile stickers
+      if (previousProfile) {
+        const updatedStickers = previousProfile.stickers.map(updateSticker);
+        queryClient.setQueryData<Profile>([`/api/profile/${profileUserId}`], {
+          ...previousProfile,
+          stickers: updatedStickers
+        });
+      }
+
+      // Optimistically update recent stickers
+      if (previousRecent) {
+        const updatedStickers = previousRecent.stickers.map(updateSticker);
+        queryClient.setQueryData<RecentStickersResponse>(["/api/stickers/recent"], {
+          ...previousRecent,
+          stickers: updatedStickers
+        });
+      }
+
+      return { previousProfile, previousRecent };
+    },
+    onError: (_, __, context) => {
+      // On error, rollback to previous values
+      if (context?.previousProfile) {
+        queryClient.setQueryData([`/api/profile/${profileUserId}`], context.previousProfile);
+      }
+      if (context?.previousRecent) {
+        queryClient.setQueryData(["/api/stickers/recent"], context.previousRecent);
+      }
+    },
+    onSettled: () => {
+      // Refetch to ensure server-client consistency
+      queryClient.invalidateQueries({ queryKey: [`/api/profile/${profileUserId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stickers/recent"] });
     },
   });
 
-  // Unlike sticker mutation
+  // Unlike sticker mutation with optimistic update
   const unlikeMutation = useMutation({
     mutationFn: (stickerId: string) => api.unlikeSticker(stickerId),
-    onSuccess: (_, stickerId) => {
-      // Invalidate both profile and recent stickers queries
-      queryClient.invalidateQueries({
-        queryKey: [`/api/profile/${profileUserId}`],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["/api/stickers/recent"],
-      });
+    onMutate: async (stickerId) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: [`/api/profile/${profileUserId}`] });
+      await queryClient.cancelQueries({ queryKey: ["/api/stickers/recent"] });
+
+      // Snapshot current data
+      const previousProfile = queryClient.getQueryData<Profile>([`/api/profile/${profileUserId}`]);
+      const previousRecent = queryClient.getQueryData<RecentStickersResponse>(["/api/stickers/recent"]);
+
+      // Helper function to update a sticker
+      const updateSticker = (sticker: SocialSticker): SocialSticker => 
+        sticker.id === stickerId 
+          ? { ...sticker, isLiked: false, likeCount: sticker.likeCount - 1 }
+          : sticker;
+
+      // Optimistically update profile stickers
+      if (previousProfile) {
+        const updatedStickers = previousProfile.stickers.map(updateSticker);
+        queryClient.setQueryData<Profile>([`/api/profile/${profileUserId}`], {
+          ...previousProfile,
+          stickers: updatedStickers
+        });
+      }
+
+      // Optimistically update recent stickers
+      if (previousRecent) {
+        const updatedStickers = previousRecent.stickers.map(updateSticker);
+        queryClient.setQueryData<RecentStickersResponse>(["/api/stickers/recent"], {
+          ...previousRecent,
+          stickers: updatedStickers
+        });
+      }
+
+      return { previousProfile, previousRecent };
+    },
+    onError: (_, __, context) => {
+      // On error, rollback to previous values
+      if (context?.previousProfile) {
+        queryClient.setQueryData([`/api/profile/${profileUserId}`], context.previousProfile);
+      }
+      if (context?.previousRecent) {
+        queryClient.setQueryData(["/api/stickers/recent"], context.previousRecent);
+      }
+    },
+    onSettled: () => {
+      // Refetch to ensure server-client consistency
+      queryClient.invalidateQueries({ queryKey: [`/api/profile/${profileUserId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stickers/recent"] });
     },
   });
 
   return {
     profile,
-    isLoading,
-    error,
+    recentStickers,
+    isLoading: isLoadingProfile || isLoadingRecent,
+    error: profileError || recentError,
     refetchProfile,
     updateProfile: updateProfileMutation.mutate,
     isUpdating: updateProfileMutation.isPending,

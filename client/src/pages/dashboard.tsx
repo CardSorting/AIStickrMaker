@@ -17,7 +17,7 @@ export default function Dashboard() {
   const api = useApi();
   
   const {
-    profile,
+    recentStickers,
     isLoading,
     error,
     refetchProfile,
@@ -165,7 +165,7 @@ export default function Dashboard() {
               </div>
             ) : (
               <StickerGrid
-                stickers={profile?.stickers || []}
+                stickers={recentStickers?.stickers || []}
                 onDownload={handleDownload}
               />
             )}
