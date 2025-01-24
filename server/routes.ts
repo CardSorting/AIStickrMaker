@@ -165,13 +165,22 @@ export function registerRoutes(app: Express): Server {
           createdAt: true,
           status: true,
           jobId: true,
+        },
+        with: {
+          likes: {
+            columns: {
+              userId: true,
+            }
+          }
         }
       });
 
-      // Map the results to include image URLs for completed stickers
+      // Map the results to include image URLs and like information
       const mappedStickers = recentStickers.map(sticker => ({
         ...sticker,
-        url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined
+        url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined,
+        likeCount: sticker.likes.length,
+        isLiked: sticker.likes.some(like => like.userId === userUUID)
       }));
 
       res.json(mappedStickers);
