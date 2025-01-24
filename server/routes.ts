@@ -8,18 +8,28 @@ import { queueImageGeneration, getJobStatus } from "./services/queue/imageQueue"
 
 // Helper function to get user's UUID from their Clerk ID
 async function getUserUUID(clerkId: string): Promise<string> {
-  const user = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkId),
-    columns: {
-      id: true
+  try {
+    console.log(`Getting UUID for Clerk ID: ${clerkId}`);
+    
+    const user = await db.query.users.findFirst({
+      where: eq(users.clerkId, clerkId),
+      columns: {
+        id: true,
+        clerkId: true
+      }
+    });
+    
+    if (!user) {
+      console.error(`No user found for Clerk ID: ${clerkId}`);
+      throw new Error('User not found');
     }
-  });
-  
-  if (!user) {
-    throw new Error('User not found');
+    
+    console.log(`Found user:`, user);
+    return user.id;
+  } catch (error) {
+    console.error('Error in getUserUUID:', error);
+    throw error;
   }
-  
-  return user.id;
 }
 import multer from "multer";
 import { Buffer } from "buffer";
@@ -229,10 +239,28 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check if the userId is a Clerk ID (starts with "user_") or UUID
       const isClerkId = req.params.userId.startsWith('user_');
-      const targetUserUUID = isClerkId 
-        ? await getUserUUID(req.params.userId)
-        : req.params.userId;
+      console.log(`Profile request for ${req.params.userId} (isClerkId: ${isClerkId})`);
+      
+      // For non-Clerk IDs, verify it's a valid UUID that exists in the database
+      let targetUserUUID: string;
+      if (isClerkId) {
+        targetUserUUID = await getUserUUID(req.params.userId);
+      } else {
+        // Check if user exists with this UUID
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, req.params.userId),
+          columns: { id: true }
+        });
+        if (!user) {
+          console.error(`No user found with UUID: ${req.params.userId}`);
+          return res.status(404).json({ message: "User not found" });
+        }
+        targetUserUUID = req.params.userId;
+      }
+      console.log(`Target User UUID: ${targetUserUUID}`);
+      
       const currentUserUUID = await getUserUUID(req.auth!.userId);
+      console.log(`Current User UUID: ${currentUserUUID}`);
 
       // Get user profile with stats
       const userProfile = await db.transaction(async (tx) => {
@@ -320,9 +348,23 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/follow/:userId", ...requireAuth, async (req: AuthRequest, res) => {
     try {
       const isClerkId = req.params.userId.startsWith('user_');
-      const targetUserUUID = isClerkId 
-        ? await getUserUUID(req.params.userId)
-        : req.params.userId;
+      
+      // For non-Clerk IDs, verify it's a valid UUID that exists in the database
+      let targetUserUUID: string;
+      if (isClerkId) {
+        targetUserUUID = await getUserUUID(req.params.userId);
+      } else {
+        // Check if user exists with this UUID
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, req.params.userId),
+          columns: { id: true }
+        });
+        if (!user) {
+          console.error(`No user found with UUID: ${req.params.userId}`);
+          return res.status(404).json({ message: "User not found" });
+        }
+        targetUserUUID = req.params.userId;
+      }
       const currentUserUUID = await getUserUUID(req.auth!.userId);
 
       if (targetUserUUID === currentUserUUID) {
@@ -346,9 +388,23 @@ export function registerRoutes(app: Express): Server {
   app.delete("/api/follow/:userId", ...requireAuth, async (req: AuthRequest, res) => {
     try {
       const isClerkId = req.params.userId.startsWith('user_');
-      const targetUserUUID = isClerkId 
-        ? await getUserUUID(req.params.userId)
-        : req.params.userId;
+      
+      // For non-Clerk IDs, verify it's a valid UUID that exists in the database
+      let targetUserUUID: string;
+      if (isClerkId) {
+        targetUserUUID = await getUserUUID(req.params.userId);
+      } else {
+        // Check if user exists with this UUID
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, req.params.userId),
+          columns: { id: true }
+        });
+        if (!user) {
+          console.error(`No user found with UUID: ${req.params.userId}`);
+          return res.status(404).json({ message: "User not found" });
+        }
+        targetUserUUID = req.params.userId;
+      }
       const currentUserUUID = await getUserUUID(req.auth!.userId);
 
       await db.delete(follows)
