@@ -49,11 +49,11 @@ imageQueue.process(async (job) => {
     }
 
     // Download and upload the image
-    const imageResponse = await fetch(imageUrl);
-    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-    
-    // Upload to storage
-    const uploadedUrl = await uploadImage(imageBuffer, userId);
+const imageResponse = await fetch(imageUrl);
+const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+
+// Upload to storage
+const uploadedUrl = await uploadImage(imageBuffer, userId, stickerId);
 
     // Update sticker in database
     await db.update(stickers)
