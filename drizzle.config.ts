@@ -1,7 +1,12 @@
 import { defineConfig } from "drizzle-kit";
+import 'dotenv/config';
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL, ensure the database is provisioned");
+if (!process.env.DATABASE_HOST || 
+    !process.env.DATABASE_PORT || 
+    !process.env.DATABASE_NAME || 
+    !process.env.DATABASE_USER || 
+    !process.env.DATABASE_PASSWORD) {
+  throw new Error("Missing required database environment variables");
 }
 
 export default defineConfig({
@@ -9,6 +14,13 @@ export default defineConfig({
   schema: "./db/schema.ts",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL,
+    host: process.env.DATABASE_HOST,
+    port: parseInt(process.env.DATABASE_PORT),
+    database: process.env.DATABASE_NAME,
+    user: process.env.DATABASE_USER,
+    password: process.env.DATABASE_PASSWORD,
+    ssl: {
+      rejectUnauthorized: false
+    }
   },
 });
