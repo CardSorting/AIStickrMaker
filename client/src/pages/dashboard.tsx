@@ -51,49 +51,47 @@ export default function Dashboard() {
     isGenerating
   } = useStickerGeneration();
 
-  // Show toast on error
+  // Handle errors and status changes
   useEffect(() => {
+    // Show generation error toast
     if (generationError) {
       toast({
         title: "Error",
         description: generationError instanceof Error ? generationError.message : "Failed to generate sticker",
         variant: "destructive",
       });
+      return;
     }
-  }, [generationError, toast]);
 
-  // Handle completion and refetch
-  useEffect(() => {
+    // Handle status changes
     if (status === "completed") {
-      // Refetch first to ensure we have the latest data
-      refetchRecent().then(() => {
-        // Show success toast after a small delay
-        setTimeout(() => {
-          toast({
-            title: "Sticker generated!",
-            description: "Your new sticker is ready to download.",
-          });
-        }, 500);
-      });
-    }
-  }, [status, toast, refetchRecent]);
-
-  // Optimistically update UI on status changes
-  useEffect(() => {
-    const shouldRefetch = 
-      status === "completed" || 
-      status === "failed" || 
-      (status === "idle" && progress === 100);
-
-    if (shouldRefetch) {
-      // Add a small delay to ensure backend is ready
+      // Use a single timeout for both refetch and toast
       const timer = setTimeout(() => {
-        refetchRecent();
+        refetchRecent()
+          .then(() => {
+            toast({
+              title: "Sticker generated!",
+              description: "Your new sticker is ready to download.",
+            });
+          })
+          .catch(() => {
+            // Silently handle refetch error to prevent loops
+            console.error("Failed to refetch stickers after completion");
+          });
       }, 1000);
-      
+
       return () => clearTimeout(timer);
     }
-  }, [status, progress, refetchRecent]);
+
+    // Handle failure states
+    if (status === "failed") {
+      toast({
+        title: "Generation failed",
+        description: "Failed to generate sticker. Please try again.",
+        variant: "destructive",
+      });
+    }
+  }, [status, generationError, toast, refetchRecent]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
