@@ -91,7 +91,7 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
                     const bgColorClass = isCurrentActiveField
                       ? "bg-primary/20"
                       : hasValue
-                        ? "bg-primary/10" // More prominent background for previous selections
+                        ? "bg-secondary/40 border border-secondary font-semibold font-mono rounded-md" // More prominent background for previous selections
                         : "bg-muted/50";
 
                     return (
@@ -99,12 +99,12 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
                         key={index}
                         layoutId={isCurrentActiveField ? "active-segment" : undefined}
                         className={cn(
-                          "px-2 py-0.5 rounded font-bold", // Embolden the prompt field labels
+                          "px-2 py-0.5 rounded font-semibold", // Embolden the prompt field labels
                           colorClass,
                           bgColorClass
                         )}
                       >
-                        {segment.field}
+                        <span className="inline-block">{segment.field.toUpperCase()}</span>
                       </motion.span>
                     );
                   }
