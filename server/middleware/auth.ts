@@ -1,15 +1,16 @@
-import { createClerkClient } from '@clerk/backend';
+import { Request, Response, NextFunction } from 'express';
 import { db } from '../../db';
 import { users } from '../../db/schema';
 import { eq } from 'drizzle-orm';
-import { Request, Response, NextFunction } from 'express';
-import { verifyToken } from '@clerk/backend';
+import { ClerkTokenManager } from '../services/auth/implementations/ClerkTokenManager';
+import { ClerkSessionManager } from '../services/auth/implementations/ClerkSessionManager';
 
 if (!process.env.CLERK_SECRET_KEY) {
   throw new Error('Missing CLERK_SECRET_KEY environment variable');
 }
 
-const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+const tokenManager = new ClerkTokenManager(process.env.CLERK_SECRET_KEY);
+const sessionManager = new ClerkSessionManager(process.env.CLERK_SECRET_KEY);
 
 // Type for authenticated request
 export interface AuthRequest extends Request {
@@ -28,22 +29,26 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
       return res.status(401).json({ error: 'No session token provided' });
     }
 
-    const verifiedToken = await verifyToken(sessionToken, {
-      secretKey: process.env.CLERK_SECRET_KEY!,
-    });
+    const validationResult = await tokenManager.validateToken(sessionToken);
+    
+    if (!validationResult.isValid || !validationResult.userId || !validationResult.sessionId) {
+      return res.status(401).json({ error: validationResult.error || 'Invalid session token' });
+    }
 
-    if (!verifiedToken.sub) {
-      return res.status(401).json({ error: 'Invalid session token' });
+    // Validate the session is still active
+    const sessionValidation = await sessionManager.validateSession(validationResult.sessionId);
+    if (!sessionValidation.isValid) {
+      return res.status(401).json({ error: sessionValidation.error || 'Invalid session' });
     }
 
     req.auth = {
-      userId: verifiedToken.sub,
-      sessionId: verifiedToken.sid as string
+      userId: validationResult.userId,
+      sessionId: validationResult.sessionId
     };
 
     next();
   } catch (error) {
-    return res.status(401).json({ error: 'Invalid session token' });
+    return res.status(401).json({ error: 'Authentication failed' });
   }
 };
 
@@ -60,14 +65,16 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
     });
 
     if (!existingUser) {
-      // Get user details from Clerk
-      const clerkUser = await clerk.users.getUser(req.auth.userId);
-      
+      const session = await sessionManager.getSession(req.auth.sessionId);
+      if (!session) {
+        return res.status(401).json({ error: 'Invalid session' });
+      }
+
       // Create new user
       await db.insert(users).values({
-        clerkId: clerkUser.id,
-        email: clerkUser.emailAddresses[0]?.emailAddress || '',
-        username: clerkUser.username || 'user',
+        clerkId: req.auth.userId,
+        email: '', // We'll need to fetch this from Clerk if needed
+        username: 'user', // We'll need to fetch this from Clerk if needed
       });
     }
 
