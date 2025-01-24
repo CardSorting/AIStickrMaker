@@ -8,6 +8,13 @@
       "when": 1737734140253,
       "tag": "0000_broad_purple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1737734883363,
+      "tag": "0001_outstanding_zaladane",
+      "breakpoints": true
     }
   ]
 }

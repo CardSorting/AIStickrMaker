@@ -1,38 +1,33 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useApi } from "@/lib/api";
-import { Loader2, Download, Upload } from "lucide-react";
-import { useState, useRef } from "react";
+import { Loader2, Upload } from "lucide-react";
+import { useRef } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import { PromptForm } from "@/components/prompt/PromptForm";
+import { ProfileHeader } from "@/components/social/ProfileHeader";
+import { StickerGrid } from "@/components/social/StickerGrid";
+import { useSocial } from "@/hooks/useSocial";
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const { isLoaded: isAuthLoaded, isSignedIn, getToken } = useAuth();
-  const [selectedSticker, setSelectedSticker] = useState<string | null>(null);
+  const { isLoaded: isAuthLoaded, isSignedIn, userId } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const api = useApi();
   
-  const { data: recentStickers, refetch: refetchStickers, isError, error, isLoading } = useQuery({
-    enabled: isAuthLoaded && isSignedIn && !!getToken,
-    queryKey: ["/api/stickers/recent"],
-    queryFn: () => api.getRecentStickers(),
-    retry: (failureCount, error) => {
-      if (error instanceof Error && error.message.includes('401')) {
-        return false;
-      }
-      return failureCount < 3;
-    },
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  const {
+    profile,
+    isLoading,
+    error,
+    refetchProfile,
+  } = useSocial();
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => api.uploadImage(file),
     onSuccess: () => {
-      refetchStickers();
+      refetchProfile();
       toast({
         title: "Image uploaded!",
         description: "Your image has been analyzed and converted to a sticker.",
@@ -50,7 +45,7 @@ export default function Dashboard() {
   const generateMutation = useMutation({
     mutationFn: (prompt: string) => api.generateSticker(prompt),
     onSuccess: () => {
-      refetchStickers();
+      refetchProfile();
       toast({
         title: "Sticker generated!",
         description: "Your new sticker is ready to download.",
@@ -72,7 +67,7 @@ export default function Dashboard() {
     }
   };
 
-  const downloadSticker = (url: string) => {
+  const handleDownload = (url: string) => {
     const link = document.createElement("a");
     link.href = url;
     link.download = "sticker.png";
@@ -93,24 +88,28 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="grid gap-6">
-          {!isAuthLoaded ? (
-            <Card>
-              <CardContent className="py-6 text-center">
-                <Loader2 className="h-5 w-5 animate-spin mx-auto" />
-                <p className="text-muted-foreground mt-2">Loading...</p>
-              </CardContent>
-            </Card>
-          ) : !isSignedIn ? (
-            <Card>
-              <CardContent className="py-6 text-center">
-                <p className="text-muted-foreground mb-4">Please sign in to create stickers</p>
-                <Button variant="outline" onClick={() => window.location.href = "/sign-in"}>
-                  Sign In
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
+        {!isAuthLoaded ? (
+          <Card>
+            <CardContent className="py-6 text-center">
+              <Loader2 className="h-5 w-5 animate-spin mx-auto" />
+              <p className="text-muted-foreground mt-2">Loading...</p>
+            </CardContent>
+          </Card>
+        ) : !isSignedIn ? (
+          <Card>
+            <CardContent className="py-6 text-center">
+              <p className="text-muted-foreground mb-4">Please sign in to create stickers</p>
+              <Button variant="outline" onClick={() => window.location.href = "/sign-in"}>
+                Sign In
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-8">
+            {/* Profile Section */}
+            <ProfileHeader userId={userId!} isOwnProfile />
+
+            {/* Sticker Creation Section */}
             <Card>
               <CardContent className="pt-6">
                 <div className="flex flex-col gap-4">
@@ -154,64 +153,28 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
-          )}
-        </div>
 
-        <div className="mt-8">
-          {isLoading ? (
-            <div className="text-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
-              <p className="text-muted-foreground">Loading your stickers...</p>
-            </div>
-          ) : isError ? (
-            <div className="text-center py-12 bg-background rounded-lg border">
-              <p className="text-muted-foreground mb-4">
-                {error instanceof Error ? error.message : "Failed to load stickers"}
-              </p>
-              <Button onClick={() => refetchStickers()}>Try Again</Button>
-            </div>
-          ) : !recentStickers?.length ? (
-            <div className="text-center py-12 bg-background rounded-lg border">
-              <h3 className="text-lg font-semibold mb-2">No stickers yet</h3>
-              <p className="text-muted-foreground mb-4">
-                Generate your first sticker using the form above!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recentStickers.map((sticker: { id: string, url: string, prompt: string }) => (
-                <Card 
-                  key={sticker.id}
-                  className={`cursor-pointer transition-all ${
-                    selectedSticker === sticker.url ? 'ring-2 ring-primary' : ''
-                  }`}
-                  onClick={() => setSelectedSticker(sticker.url)}
-                >
-                  <CardContent className="p-4 space-y-2">
-                    <img 
-                      src={sticker.url} 
-                      alt={sticker.prompt}
-                      className="w-full h-48 object-cover rounded-lg"
-                    />
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {sticker.prompt}
-                    </p>
-                    <Button
-                      variant="secondary"
-                      className="w-full"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        downloadSticker(sticker.url);
-                      }}
-                    >
-                      <Download className="mr-2 h-4 w-4" /> Download
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
+            {/* Stickers Grid Section */}
+            {isLoading ? (
+              <div className="text-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+                <p className="text-muted-foreground">Loading stickers...</p>
+              </div>
+            ) : error ? (
+              <div className="text-center py-12 bg-background rounded-lg border">
+                <p className="text-muted-foreground mb-4">
+                  {error instanceof Error ? error.message : "Failed to load stickers"}
+                </p>
+                <Button onClick={() => refetchProfile()}>Try Again</Button>
+              </div>
+            ) : (
+              <StickerGrid
+                stickers={profile?.stickers || []}
+                onDownload={handleDownload}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

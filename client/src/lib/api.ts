@@ -56,6 +56,50 @@ export async function getRecentStickers(token?: string) {
   return response.json();
 }
 
+export async function getProfile(userId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/profile/${userId}`, {}, { token });
+  return response.json();
+}
+
+export async function updateProfile(data: { bio?: string; avatarUrl?: string }, token?: string) {
+  const response = await fetchWithAuth("/api/profile", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  }, { token });
+  return response.json();
+}
+
+export async function followUser(userId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/follow/${userId}`, {
+    method: "POST",
+  }, { token });
+  return response.json();
+}
+
+export async function unfollowUser(userId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/follow/${userId}`, {
+    method: "DELETE",
+  }, { token });
+  return response.json();
+}
+
+export async function likeSticker(stickerId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/stickers/${stickerId}/like`, {
+    method: "POST",
+  }, { token });
+  return response.json();
+}
+
+export async function unlikeSticker(stickerId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/stickers/${stickerId}/like`, {
+    method: "DELETE",
+  }, { token });
+  return response.json();
+}
+
 // Hook for components to use the API with auth
 export function useApi() {
   const { getToken } = useAuth();
@@ -75,6 +119,36 @@ export function useApi() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required');
       return getRecentStickers(token);
+    },
+    getProfile: async (userId: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return getProfile(userId, token);
+    },
+    updateProfile: async (data: { bio?: string; avatarUrl?: string }) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return updateProfile(data, token);
+    },
+    followUser: async (userId: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return followUser(userId, token);
+    },
+    unfollowUser: async (userId: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return unfollowUser(userId, token);
+    },
+    likeSticker: async (stickerId: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return likeSticker(stickerId, token);
+    },
+    unlikeSticker: async (stickerId: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return unlikeSticker(stickerId, token);
     },
   };
 }

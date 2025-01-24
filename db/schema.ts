@@ -33,14 +33,77 @@ export const stickers = pgTable("stickers", {
 });
 
 // Define relationships
-export const usersRelations = relations(users, ({ many }) => ({
+// Profiles table to store user social info
+export const profiles = pgTable("profiles", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id).unique(),
+  bio: text("bio"),
+  avatarUrl: text("avatar_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Follows table to track user following relationships
+export const follows = pgTable("follows", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  followerId: uuid("follower_id").notNull().references(() => users.id),
+  followingId: uuid("following_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Likes table to track sticker likes
+export const likes = pgTable("likes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  stickerId: uuid("sticker_id").notNull().references(() => stickers.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const usersRelations = relations(users, ({ many, one }) => ({
   stickers: many(stickers),
+  profile: one(profiles, {
+    fields: [users.id],
+    references: [profiles.userId],
+  }),
+  followers: many(follows),
+  following: many(follows),
 }));
 
-export const stickersRelations = relations(stickers, ({ one }) => ({
+// Add follows relations
+export const followsRelations = relations(follows, ({ one }) => ({
+  follower: one(users, {
+    fields: [follows.followerId],
+    references: [users.id],
+  }),
+  following: one(users, {
+    fields: [follows.followingId],
+    references: [users.id],
+  }),
+}));
+
+export const stickersRelations = relations(stickers, ({ one, many }) => ({
   user: one(users, {
     fields: [stickers.userId],
     references: [users.id],
+  }),
+  likes: many(likes),
+}));
+
+export const profilesRelations = relations(profiles, ({ one }) => ({
+  user: one(users, {
+    fields: [profiles.userId],
+    references: [users.id],
+  }),
+}));
+
+export const likesRelations = relations(likes, ({ one }) => ({
+  user: one(users, {
+    fields: [likes.userId],
+    references: [users.id],
+  }),
+  sticker: one(stickers, {
+    fields: [likes.stickerId],
+    references: [stickers.id],
   }),
 }));
 
@@ -49,9 +112,21 @@ export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export const insertStickerSchema = createInsertSchema(stickers);
 export const selectStickerSchema = createSelectSchema(stickers);
+export const insertProfileSchema = createInsertSchema(profiles);
+export const selectProfileSchema = createSelectSchema(profiles);
+export const insertLikeSchema = createInsertSchema(likes);
+export const selectLikeSchema = createSelectSchema(likes);
+export const insertFollowSchema = createInsertSchema(follows);
+export const selectFollowSchema = createSelectSchema(follows);
 
 // Types
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
 export type InsertSticker = typeof stickers.$inferInsert;
 export type SelectSticker = typeof stickers.$inferSelect;
+export type InsertProfile = typeof profiles.$inferInsert;
+export type SelectProfile = typeof profiles.$inferSelect;
+export type InsertLike = typeof likes.$inferInsert;
+export type SelectLike = typeof likes.$inferSelect;
+export type InsertFollow = typeof follows.$inferInsert;
+export type SelectFollow = typeof follows.$inferSelect;

@@ -1,9 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { stickers, users } from "@db/schema";
+import { stickers, users, profiles, follows, likes } from "@db/schema";
 import { generateImage, analyzeImage } from "./lib/openai";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, and, sql } from "drizzle-orm";
 import { queueImageGeneration, getJobStatus } from "./services/queue/imageQueue";
 
 // Helper function to get user's UUID from their Clerk ID
@@ -196,6 +196,201 @@ export function registerRoutes(app: Express): Server {
       res.send(sticker.imageData);
     } catch (error) {
       console.error("Error serving sticker image:", error instanceof Error ? error.message : String(error));
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  // Social Profile Routes
+  app.post("/api/profile", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { bio, avatarUrl } = req.body;
+      const userUUID = await getUserUUID(req.auth!.userId);
+
+      // Upsert profile (create or update)
+      await db.insert(profiles)
+        .values({
+          userId: userUUID,
+          bio,
+          avatarUrl,
+        })
+        .onConflictDoUpdate({
+          target: profiles.userId,
+          set: { bio, avatarUrl, updatedAt: new Date() }
+        });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Profile update error:", error);
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  app.get("/api/profile/:userId", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const targetUserUUID = req.params.userId;
+      const currentUserUUID = await getUserUUID(req.auth!.userId);
+
+      // Get user profile with stats
+      const userProfile = await db.transaction(async (tx) => {
+        const profile = await tx.query.profiles.findFirst({
+          where: eq(profiles.userId, targetUserUUID),
+          with: {
+            user: {
+              columns: {
+                username: true,
+              }
+            }
+          }
+        });
+
+        if (!profile) {
+          throw new Error("Profile not found");
+        }
+
+        // Get follower/following counts
+        const followerCount = await tx
+          .select({ count: sql<number>`cast(count(*) as int)` })
+          .from(follows)
+          .where(eq(follows.followingId, targetUserUUID))
+          .then(res => res[0].count);
+
+        const followingCount = await tx
+          .select({ count: sql<number>`cast(count(*) as int)` })
+          .from(follows)
+          .where(eq(follows.followerId, targetUserUUID))
+          .then(res => res[0].count);
+
+        // Check if current user follows this profile
+        const isFollowing = await tx
+          .select()
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followerId, currentUserUUID),
+              eq(follows.followingId, targetUserUUID)
+            )
+          )
+          .then(res => res.length > 0);
+
+        // Get recent stickers
+        const recentStickers = await tx.query.stickers.findMany({
+          where: eq(stickers.userId, targetUserUUID),
+          orderBy: [desc(stickers.createdAt)],
+          limit: 12,
+          columns: {
+            id: true,
+            prompt: true,
+            createdAt: true,
+            status: true,
+          },
+          with: {
+            likes: {
+              columns: {
+                userId: true,
+              }
+            }
+          }
+        });
+
+        return {
+          ...profile,
+          followerCount,
+          followingCount,
+          isFollowing,
+          stickers: recentStickers.map(sticker => ({
+            ...sticker,
+            url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined,
+            likeCount: sticker.likes.length,
+            isLiked: sticker.likes.some(like => like.userId === currentUserUUID)
+          }))
+        };
+      });
+
+      res.json(userProfile);
+    } catch (error) {
+      console.error("Profile fetch error:", error);
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  app.post("/api/follow/:userId", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const targetUserUUID = req.params.userId;
+      const currentUserUUID = await getUserUUID(req.auth!.userId);
+
+      if (targetUserUUID === currentUserUUID) {
+        return res.status(400).json({ message: "Cannot follow yourself" });
+      }
+
+      await db.insert(follows)
+        .values({
+          followerId: currentUserUUID,
+          followingId: targetUserUUID,
+        })
+        .onConflictDoNothing();
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Follow error:", error);
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  app.delete("/api/follow/:userId", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const targetUserUUID = req.params.userId;
+      const currentUserUUID = await getUserUUID(req.auth!.userId);
+
+      await db.delete(follows)
+        .where(
+          and(
+            eq(follows.followerId, currentUserUUID),
+            eq(follows.followingId, targetUserUUID)
+          )
+        );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Unfollow error:", error);
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  app.post("/api/stickers/:id/like", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const stickerId = req.params.id;
+      const userUUID = await getUserUUID(req.auth!.userId);
+
+      await db.insert(likes)
+        .values({
+          userId: userUUID,
+          stickerId: stickerId,
+        })
+        .onConflictDoNothing();
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Like error:", error);
+      res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+    }
+  });
+
+  app.delete("/api/stickers/:id/like", ...requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const stickerId = req.params.id;
+      const userUUID = await getUserUUID(req.auth!.userId);
+
+      await db.delete(likes)
+        .where(
+          and(
+            eq(likes.userId, userUUID),
+            eq(likes.stickerId, stickerId)
+          )
+        );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Unlike error:", error);
       res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
     }
   });
