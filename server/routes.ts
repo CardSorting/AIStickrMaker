@@ -1,9 +1,25 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { stickers } from "@db/schema";
+import { stickers, users } from "@db/schema";
 import { generateImage, analyzeImage } from "./lib/openai";
 import { desc, eq } from "drizzle-orm";
+
+// Helper function to get user's UUID from their Clerk ID
+async function getUserUUID(clerkId: string): Promise<string> {
+  const user = await db.query.users.findFirst({
+    where: eq(users.clerkId, clerkId),
+    columns: {
+      id: true
+    }
+  });
+  
+  if (!user) {
+    throw new Error('User not found');
+  }
+  
+  return user.id;
+}
 import multer from "multer";
 import { Buffer } from "buffer";
 import { requireAuth, type AuthRequest } from "./middleware/auth";
@@ -41,12 +57,15 @@ export function registerRoutes(app: Express): Server {
       // Convert to binary data
       const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
 
+      // Get user's UUID from their Clerk ID
+      const userUUID = await getUserUUID(req.auth!.userId);
+
       // Save to database with user association
       const result = await db.insert(stickers).values({
         prompt: generatedPrompt,
         imageData: imageBuffer as any,
         contentType: 'image/png',
-        userId: req.auth!.userId,
+        userId: userUUID,
       }).returning({ id: stickers.id });
 
       // Return URL to access the stored image
@@ -78,12 +97,15 @@ export function registerRoutes(app: Express): Server {
         // Convert to binary data
         const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
 
+        // Get user's UUID from their Clerk ID
+        const userUUID = await getUserUUID(req.auth!.userId);
+
         // Save to database with image data and user association
         const result = await db.insert(stickers).values({
           prompt: prompt,
           imageData: imageBuffer as any,
           contentType: 'image/png',
-          userId: req.auth!.userId,
+          userId: userUUID,
         }).returning({ id: stickers.id });
 
         // Return URL to access the stored image
@@ -104,8 +126,11 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/stickers/recent", ...requireAuth, async (req: AuthRequest, res) => {
     try {
+      // Get user's UUID from their Clerk ID
+      const userUUID = await getUserUUID(req.auth!.userId);
+      
       const recentStickers = await db.query.stickers.findMany({
-        where: (stickers, { eq }) => eq(stickers.userId, req.auth!.userId),
+        where: (stickers, { eq }) => eq(stickers.userId, userUUID),
         orderBy: [desc(stickers.createdAt)],
         limit: 12,
         columns: {
