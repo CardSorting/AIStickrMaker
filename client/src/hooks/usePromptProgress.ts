@@ -19,13 +19,16 @@ export const promptFieldColors: Record<string, string> = {
 
 export const usePromptProgress = ({ form }: UsePromptProgressProps) => {
   const getCompletedFieldsCount = () => {
-    return Object.keys(form.getValues()).filter((key): key is keyof PromptFormData => 
-      key in form.getValues() && Boolean(form.getValues()[key as keyof PromptFormData])
-    ).length;
+    return Object.keys(form.getValues())
+      .filter(key => key !== 'prompt')
+      .filter((key): key is keyof PromptFormData => 
+        key in form.getValues() && Boolean(form.getValues()[key as keyof PromptFormData])
+      ).length;
   };
 
   const getTotalFieldsCount = () => {
-    return Object.keys(form.getValues()).length;
+    // Filter out the 'prompt' field to only count card selection fields
+    return Object.keys(form.getValues()).filter(key => key !== 'prompt').length;
   };
 
   const getProgress = () => {

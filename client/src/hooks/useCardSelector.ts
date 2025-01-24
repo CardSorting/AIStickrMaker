@@ -25,16 +25,22 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
       shouldTouch: true
     });
 
+    const currentSectionIndex = promptSections.findIndex(s => s.title === activeSection.title);
+    const isLastSection = currentSectionIndex === promptSections.length - 1;
+    const isLastField = activeFieldIndex === activeSection.fields.length - 1;
+
+    // For the final card in the final section, just set the value without transitioning
+    if (isLastSection && isLastField) {
+      return;
+    }
+
     // Use setTimeout to ensure the form value is set before transitioning
     setTimeout(() => {
       if (activeFieldIndex < activeSection.fields.length - 1) {
         setActiveFieldIndex(activeFieldIndex + 1);
-      } else {
-        const currentSectionIndex = promptSections.findIndex(s => s.title === activeSection.title);
-        if (currentSectionIndex < promptSections.length - 1) {
-          setActiveSection(promptSections[currentSectionIndex + 1]);
-          setActiveFieldIndex(0);
-        }
+      } else if (currentSectionIndex < promptSections.length - 1) {
+        setActiveSection(promptSections[currentSectionIndex + 1]);
+        setActiveFieldIndex(0);
       }
     }, 0);
   }, [activeField, activeFieldIndex, activeSection, form, promptSections]);
