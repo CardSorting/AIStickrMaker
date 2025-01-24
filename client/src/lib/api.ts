@@ -183,7 +183,7 @@ export async function getFeed(filters: { categories?: string[]; tags?: string[];
     params.append('publishedOnly', filters.publishedOnly.toString());
   }
   
-  const response = await fetchWithAuth(`/api/stickers/feed?${params.toString()}`, {}, { token });
+  const response = await fetchWithAuth(`/api/feed/recent?${params.toString()}`, {}, { token });
   return response.json();
 }
 
