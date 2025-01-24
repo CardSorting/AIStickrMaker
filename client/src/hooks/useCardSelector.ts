@@ -18,19 +18,26 @@ export function useCardSelector({ form }: UseCardSelectorProps) {
   const activeField = activeSection.fields[activeFieldIndex];
 
   const handleCardSelect = useCallback((card: PromptCard) => {
-    form.setValue(activeField.key, card.value);
+    // First set the form value
+    form.setValue(activeField.key, card.value, {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true
+    });
 
-    // Move to next field or section
-    if (activeFieldIndex < activeSection.fields.length - 1) {
-      setActiveFieldIndex(activeFieldIndex + 1);
-    } else {
-      const currentSectionIndex = promptSections.findIndex(s => s.title === activeSection.title);
-      if (currentSectionIndex < promptSections.length - 1) {
-        setActiveSection(promptSections[currentSectionIndex + 1]);
-        setActiveFieldIndex(0);
+    // Use setTimeout to ensure the form value is set before transitioning
+    setTimeout(() => {
+      if (activeFieldIndex < activeSection.fields.length - 1) {
+        setActiveFieldIndex(activeFieldIndex + 1);
+      } else {
+        const currentSectionIndex = promptSections.findIndex(s => s.title === activeSection.title);
+        if (currentSectionIndex < promptSections.length - 1) {
+          setActiveSection(promptSections[currentSectionIndex + 1]);
+          setActiveFieldIndex(0);
+        }
       }
-    }
-  }, [activeField, activeFieldIndex, activeSection, form]);
+    }, 0);
+  }, [activeField, activeFieldIndex, activeSection, form, promptSections]);
 
   const getSelectedCard = useCallback((fieldKey: PromptFieldKey) => {
     const value = form.getValues(fieldKey);
