@@ -26,12 +26,16 @@ const imageQueue = new Queue<ImageGenerationJob>('image-generation', 'redis://de
 // Process jobs in the queue
 imageQueue.process(async (job) => {
   const { prompt, userId, stickerId } = job.data;
-  
+
   try {
+    console.log(`Processing job ${job.id} for sticker ${stickerId}`);
+
     // Update sticker status to processing
     await db.update(stickers)
       .set({ status: 'processing' })
       .where(eq(stickers.id, stickerId));
+
+    console.log(`Sticker ${stickerId} status updated to processing`);
 
     // Generate image using OpenAI
     const response = await openai.images.generate({
@@ -48,23 +52,31 @@ imageQueue.process(async (job) => {
       throw new Error('No image URL received from OpenAI');
     }
 
-    // Download and upload the image
-const imageResponse = await fetch(imageUrl);
-const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+    console.log(`Image URL received from OpenAI: ${imageUrl}`);
 
-// Upload to storage
-const uploadedUrl = await uploadImage(imageBuffer, userId, stickerId);
+    // Download and upload the image
+    const imageResponse = await fetch(imageUrl);
+    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+
+    console.log(`Image downloaded and converted to buffer`);
+
+    // Upload to storage
+    await uploadImage(imageBuffer, userId, stickerId);
+
+    console.log(`Image uploaded to storage for sticker ${stickerId}`);
 
     // Update sticker in database
     await db.update(stickers)
-      .set({ 
+      .set({
         imageData: imageBuffer as any,
         contentType: 'image/png',
         status: 'completed'
       })
       .where(eq(stickers.id, stickerId));
 
-    return { success: true, imageUrl: uploadedUrl };
+    console.log(`Sticker ${stickerId} status updated to completed`);
+
+    return { success: true, imageUrl: 'stored_in_database' };
   } catch (error) {
     // Update sticker status to failed
     await db.update(stickers)
