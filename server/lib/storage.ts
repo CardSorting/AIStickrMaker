@@ -3,12 +3,15 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { Readable } from "stream";
 
 // Initialize S3 client with B2 credentials and minimal configuration
+console.log("B2_BUCKET_NAME:", process.env.B2_BUCKET_NAME);
+console.log("B2_ENDPOINT:", process.env.B2_ENDPOINT);
+
 const s3Client = new S3Client({
   endpoint: `https://${process.env.B2_ENDPOINT}`,
   region: "us-east-005",
   credentials: {
-    accessKeyId: process.env.B2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.B2_SECRET_ACCESS_KEY!,
+    accessKeyId: process.env.B2_APPLICATION_KEY_ID!,
+    secretAccessKey: process.env.B2_APPLICATION_KEY!,
   },
   forcePathStyle: true,
   // Disable features that B2 doesn't support
