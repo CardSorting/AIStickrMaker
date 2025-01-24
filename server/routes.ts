@@ -276,7 +276,20 @@ export function registerRoutes(app: Express): Server {
         });
 
         // If no profile exists, create a default one
-        if (!profile) {
+        // Helper function to generate random bio
+      const generateRandomBio = () => {
+        const adjectives = ['Creative', 'Passionate', 'Artistic', 'Innovative', 'Enthusiastic'];
+        const nouns = ['sticker maker', 'designer', 'creator', 'artist', 'enthusiast'];
+        const activities = ['Making cool stickers', 'Designing unique art', 'Creating digital art', 'Exploring creativity', 'Crafting stickers'];
+        
+        const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+        const noun = nouns[Math.floor(Math.random() * nouns.length)];
+        const activity = activities[Math.floor(Math.random() * activities.length)];
+        
+        return `${adj} ${noun}. ${activity}`;
+      };
+
+      if (!profile) {
           console.log(`No profile found for user ${targetUserUUID}, creating default profile`);
           
           // Get the username for the profile
@@ -291,11 +304,11 @@ export function registerRoutes(app: Express): Server {
             throw new Error("User not found"); // This shouldn't happen due to earlier checks
           }
 
-          // Create default profile
+          // Create default profile with random bio
           await tx.insert(profiles)
             .values({
               userId: targetUserUUID,
-              bio: "", // Default empty bio
+              bio: generateRandomBio(), // Generate random bio instead of empty
               avatarUrl: "", // Default empty avatar URL
             });
 
