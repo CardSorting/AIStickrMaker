@@ -63,15 +63,18 @@ export function useApi() {
   return {
     generateSticker: async (prompt: string) => {
       const token = await getToken();
-      return generateSticker(prompt, token || undefined);
+      if (!token) throw new Error('Authentication required');
+      return generateSticker(prompt, token);
     },
     uploadImage: async (file: File) => {
       const token = await getToken();
-      return uploadImage(file, token || undefined);
+      if (!token) throw new Error('Authentication required');
+      return uploadImage(file, token);
     },
     getRecentStickers: async () => {
       const token = await getToken();
-      return getRecentStickers(token || undefined);
+      if (!token) throw new Error('Authentication required');
+      return getRecentStickers(token);
     },
   };
 }

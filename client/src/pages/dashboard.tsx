@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { generateSticker, getRecentStickers, uploadImage } from "@/lib/api";
+import { useApi } from "@/lib/api";
 import { Loader2, Download, Sparkles, Upload } from "lucide-react";
 import { useState, useRef } from "react";
 import { useAuth } from "@clerk/clerk-react";
@@ -16,7 +16,7 @@ type FormData = {
 
 export default function Home() {
   const { toast } = useToast();
-  const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
+  const { isLoaded: isAuthLoaded, isSignedIn, getToken } = useAuth();
   const [selectedSticker, setSelectedSticker] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -26,10 +26,12 @@ export default function Home() {
     },
   });
 
+  const api = useApi();
+  
   const { data: recentStickers, refetch: refetchStickers, isError, error, isLoading } = useQuery({
-    enabled: isAuthLoaded && isSignedIn,
+    enabled: isAuthLoaded && isSignedIn && !!getToken,
     queryKey: ["/api/stickers/recent"],
-    queryFn: () => getRecentStickers(),
+    queryFn: () => api.getRecentStickers(),
     retry: (failureCount, error) => {
       // Don't retry on 401 unauthorized errors
       if (error instanceof Error && error.message.includes('401')) {
@@ -43,7 +45,7 @@ export default function Home() {
   });
 
   const uploadMutation = useMutation({
-    mutationFn: uploadImage,
+    mutationFn: (file: File) => api.uploadImage(file),
     onSuccess: () => {
       refetchStickers();
       toast({
@@ -61,7 +63,7 @@ export default function Home() {
   });
 
   const generateMutation = useMutation({
-    mutationFn: generateSticker,
+    mutationFn: (prompt: string) => api.generateSticker(prompt),
     onSuccess: () => {
       refetchStickers();
       form.reset();

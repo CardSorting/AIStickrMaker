@@ -31,7 +31,9 @@ const pool = new Pool({
   database: process.env.DATABASE_NAME as string,
   user: process.env.DATABASE_USER as string,
   password: process.env.DATABASE_PASSWORD as string,
-  ssl: true
+  ssl: {
+    rejectUnauthorized: false // Allow self-signed certificates
+  }
 });
 
 export const db = drizzle(pool, { schema });
