@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { Progress } from "@/components/ui/progress";
 import { CardSelector } from "./cards/CardSelector";
 import { PromptFormData } from "@/types/prompt";
+import { PromptFieldKey } from "@/types/promptBuilder";
 import { UseFormReturn } from "react-hook-form";
 import { useCardSelector } from "@/hooks/useCardSelector";
 import { cn } from "@/lib/utils";
@@ -99,10 +100,11 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
                     const colorClass = promptFieldColors[fieldKey];
                     const isCurrentActiveField = fieldKey === activeField.key;
                     const hasValue = form.getValues()[fieldKey as keyof PromptFormData];
+                    const selectedCard = getSelectedCard(fieldKey as PromptFieldKey);
                     const bgColorClass = isCurrentActiveField
                       ? "bg-primary/20"
-                      : hasValue
-                        ? "bg-secondary/40 border border-secondary font-semibold font-mono rounded-md"
+                      : hasValue && selectedCard
+                        ? `${activeSection.theme.segment.selected} border border-secondary/50 font-semibold font-mono rounded-md`
                         : "bg-muted/50";
                     const fieldValue = form.getValues()[fieldKey as keyof PromptFormData];
 
@@ -111,8 +113,7 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
                         <motion.span
                           layoutId={isCurrentActiveField ? "active-segment" : undefined}
                           className={cn(
-                            "px-3 py-1 rounded-md font-semibold transition-all duration-300",
-                            colorClass,
+                            "px-3 py-1 rounded-md font-semibold transition-all duration-300 text-foreground",
                             bgColorClass,
                             isCurrentActiveField && "ring-2 ring-primary/50 ring-offset-2 ring-offset-background"
                           )}
@@ -120,7 +121,7 @@ export function PromptBuilder({ form, onSubmit, isGenerating }: PromptBuilderPro
                           <span className="inline-block">{fieldKey.toUpperCase()}</span>
                         </motion.span>
                         {fieldValue && (
-                          <span className="font-mono px-2 py-0.5 text-sm bg-muted/30 rounded border border-muted">
+                          <span className="font-mono px-2 py-0.5 text-sm bg-background/80 rounded border border-muted backdrop-blur-sm">
                             {fieldValue}
                           </span>
                         )}
