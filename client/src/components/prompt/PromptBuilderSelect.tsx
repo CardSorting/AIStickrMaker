@@ -1,11 +1,13 @@
 import { PromptOption } from "@/types/prompt";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { forwardRef } from "react";
-import { cn } from "@/lib/utils";
-import { ChevronDown, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { promptBuilderSelectStyles as styles, selectAnimations } from "./styles/prompt-builder-select";
-import { usePromptSelect } from "@/hooks/usePromptSelect";
+import { promptBuilderSelectStyles as styles } from "./styles/prompt-builder-select";
+import { selectAnimations } from "./select/animations";
+import { usePromptSelectField } from "@/hooks/usePromptSelectField";
+import { SelectContent } from "./select/SelectContent";
+import { SelectTrigger } from "./select/SelectTrigger";
+import { SelectFieldLabel } from "./select/SelectFieldLabel";
 
 interface PromptBuilderSelectProps {
   placeholder: string;
@@ -19,55 +21,31 @@ interface PromptBuilderSelectProps {
 
 export const PromptBuilderSelect = forwardRef<HTMLButtonElement, PromptBuilderSelectProps>(
   ({ placeholder, options, onValueChange, disabled = false, value, description, active }, ref) => {
-    const { isSelected, handleValueChange } = usePromptSelect({ value, onValueChange });
+    const { state, isDisabled } = usePromptSelectField({
+      value,
+      onValueChange,
+      placeholder,
+      description,
+      options,
+      disabled,
+      active
+    });
 
     return (
       <motion.div className={styles.container} {...selectAnimations.container}>
-        <label className={styles.label.base}>
-          {placeholder}
-          {description && (
-            <span className={styles.label.description}>
-              — {description}
-            </span>
-          )}
-        </label>
-        <Select onValueChange={handleValueChange} disabled={disabled} value={value}>
+        <SelectFieldLabel state={state} />
+        <Select onValueChange={onValueChange} disabled={isDisabled} value={value}>
           <SelectTrigger 
             ref={ref}
-            className={cn(styles.trigger.base, active && styles.trigger.active)}
-          >
-            <SelectValue 
-              placeholder={
-                <span className={styles.placeholder}>
-                  <ChevronDown className={styles.chevron} />
-                  Choose {placeholder.toLowerCase()}...
-                </span>
-              } 
-            />
-            {isSelected && active && (
-              <motion.div 
-                className={styles.activeIndicator}
-                {...selectAnimations.activeIndicator}
-              />
-            )}
-          </SelectTrigger>
-          <SelectContent>
-            <motion.div 
-              className={styles.content}
-              {...selectAnimations.content}
-            >
-              {options.map((option) => (
-                <SelectItem 
-                  key={option.value} 
-                  value={option.value}
-                  className={styles.item.base}
-                >
-                  <span className="font-semibold">{option.label}</span>
-                  {isSelected && <CheckCircle2 className={styles.item.icon} />}
-                </SelectItem>
-              ))}
-            </motion.div>
-          </SelectContent>
+            active={active}
+            disabled={isDisabled}
+            isSelected={state.isSelected}
+            placeholderText={state.placeholderText}
+          />
+          <SelectContent 
+            options={options}
+            isSelected={state.isSelected}
+          />
         </Select>
       </motion.div>
     );
