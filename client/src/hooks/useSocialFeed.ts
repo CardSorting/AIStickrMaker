@@ -37,19 +37,19 @@ export function useSocialFeed() {
     }
   }, [services]);
 
-  // Load feed with current filters
-  const loadFeed = useCallback(async () => {
+  // Load feed with provided filters
+  const loadFeed = useCallback(async (currentFilters: FeedFilters) => {
     try {
       setIsLoading(true);
       setError(null);
-      const feedStickers = await services.feedService.getFeed(filters);
+      const feedStickers = await services.feedService.getFeed(currentFilters);
       setStickers(feedStickers);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load feed");
     } finally {
       setIsLoading(false);
     }
-  }, [filters, services]);
+  }, [services]);
 
   // Initialize feed
   useEffect(() => {
@@ -58,8 +58,8 @@ export function useSocialFeed() {
 
   // Reload feed when filters change
   useEffect(() => {
-    loadFeed();
-  }, [loadFeed]);
+    loadFeed(filters);
+  }, [filters, loadFeed]);
 
   // Filter management
   const toggleCategoryFilter = useCallback((categoryId: string) => {
@@ -116,6 +116,6 @@ export function useSocialFeed() {
     toggleTagFilter,
     setPublishedOnly,
     clearFilters,
-    refresh: loadFeed,
+    refresh: () => loadFeed(filters),
   };
 }
