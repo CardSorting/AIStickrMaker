@@ -3,7 +3,7 @@ import { IDiscoveryService, DiscoveryResponse } from "./interfaces/IDiscoverySer
 import { IScoringStrategy } from "./interfaces/IScoringStrategy";
 import { DrizzleUserRepository } from "./repositories/DrizzleUserRepository";
 import { IUserRepository } from "./repositories/IUserRepository";
-import { User, MappedUser, DrizzleTransaction } from "./types";
+import { User, MappedUser, DrizzleTransaction, ScoringParams } from "./types";
 
 export class DiscoveryService implements IDiscoveryService {
   constructor(
@@ -40,20 +40,49 @@ export class DiscoveryService implements IDiscoveryService {
     repository: IUserRepository,
     params: { currentUserId: string; cursor?: string; limit?: number }
   ): Promise<User[]> {
-    const currentHour = new Date().getHours();
     const results = await repository.findUsers(params);
+    const now = new Date();
 
     // Calculate scores using the strategy
     const scoredResults = await Promise.all(
       results.map(async (user) => {
         const accountAge = 
-          (Date.now() - user.createdAt.getTime()) / (1000 * 60 * 60 * 24);
-        
-        const score = await this.scoringStrategy.calculateScore({
-          followerCount: user.followerCount,
+          (now.getTime() - user.createdAt.getTime()) / (1000 * 60 * 60 * 24);
+
+        const timeFactors = {
+          hourOfDay: now.getHours(),
+          dayOfWeek: now.getDay(),
+          weekOfMonth: Math.ceil(now.getDate() / 7)
+        };
+
+        const followerMetrics = {
+          totalCount: user.followerCount,
+          recentGrowth: user.recentFollowers || 0,
+          retentionRate: 1.0, // Will be calculated from stats
+          engagementScore: user.totalLikes ? user.totalLikes / user.followerCount : 0
+        };
+
+        const ageFactors = {
           accountAge,
-          earliestFollow: user.earliestFollow,
-          currentHour
+          activityLevel: user.weeklyPosts || 0,
+          consistencyScore: this.calculateConsistencyScore(user.weeklyPosts || 0)
+        };
+
+        const trendingMetrics = {
+          velocityScore: (user.recentFollowers || 0) / 7, // Daily growth rate
+          accelerationScore: ((user.recentFollowers || 0) / user.followerCount) || 0,
+          momentumPeriod: 7 // Default to weekly trending
+        };
+
+        // Get detailed follower stats for retention calculation
+        const stats = await repository.getFollowerStats(user.id);
+        followerMetrics.retentionRate = stats.retentionRate;
+
+        const score = await this.scoringStrategy.calculateScore({
+          followerMetrics,
+          ageFactors,
+          timeFactors,
+          trendingMetrics
         });
 
         return { ...user, score };
@@ -65,6 +94,12 @@ export class DiscoveryService implements IDiscoveryService {
       .filter(user => !params.cursor || user.score < parseFloat(params.cursor))
       .sort((a, b) => b.score - a.score)
       .slice(0, params.limit);
+  }
+
+  private calculateConsistencyScore(weeklyPosts: number): number {
+    // Normalize weekly posts to a 0-1 score
+    // 0 posts = 0, 7+ posts = 1 (one per day)
+    return Math.min(weeklyPosts / 7, 1);
   }
 
   private async mapUsersWithDetails(

@@ -9,6 +9,55 @@ export type DrizzleTransaction = PgTransaction<
   ExtractTablesWithRelations<typeof schema>
 >;
 
+export interface TimeFactors {
+  hourOfDay: number;     // 0-23
+  dayOfWeek: number;     // 0-6
+  weekOfMonth: number;   // 1-5
+}
+
+export interface FollowerMetrics {
+  totalCount: number;
+  recentGrowth: number;    // New followers in last 7 days
+  retentionRate: number;   // % keeping followers
+  engagementScore: number; // Based on likes/interactions
+}
+
+export interface AgeFactors {
+  accountAge: number;      // in days
+  activityLevel: number;   // posts per week
+  consistencyScore: number;// regular activity
+}
+
+export interface TrendingMetrics {
+  velocityScore: number;   // Rate of follower gain
+  accelerationScore: number;// Change in growth rate
+  momentumPeriod: number;  // Duration of trend
+}
+
+export interface ScoringConfig {
+  weights: {
+    follower: number;
+    age: number;
+    trending: number;
+  };
+  timeFactors: {
+    dailyRotation: boolean;
+    weekendBoost: boolean;
+    monthlyTrend: boolean;
+  };
+  decayRates: {
+    follower: number;
+    trending: number;
+  };
+}
+
+export interface ScoringParams {
+  followerMetrics: FollowerMetrics;
+  ageFactors: AgeFactors;
+  timeFactors: TimeFactors;
+  trendingMetrics: TrendingMetrics;
+}
+
 export interface User {
   id: string;
   username: string;
@@ -40,13 +89,6 @@ export interface MappedUser {
   }>;
 }
 
-export interface ScoringParams {
-  followerCount: number;
-  accountAge: number; // in days
-  earliestFollow?: Date;
-  currentHour: number;
-}
-
 export interface UserQueryResult {
   id: string;
   username: string;
@@ -57,6 +99,9 @@ export interface UserQueryResult {
   } | null;
   followerCount: number;
   earliestFollow?: Date;
+  recentFollowers?: number;
+  totalLikes?: number;
+  weeklyPosts?: number;
 }
 
 export interface StickerQueryResult {
@@ -73,6 +118,8 @@ export interface FollowerDataResult {
   userId: string;
   count: number;
   earliestFollow: Date;
+  recentGrowth: number;
+  retentionRate: number;
 }
 
 export interface QueryResult<T> {

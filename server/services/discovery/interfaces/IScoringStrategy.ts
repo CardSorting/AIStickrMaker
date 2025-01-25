@@ -1,42 +1,66 @@
-import { ScoringParams } from "../types";
+import { ScoringParams, ScoringConfig } from "../types";
 
 export interface IScoringStrategy {
   calculateScore(params: ScoringParams): Promise<number>;
   getName(): string;
+  getConfig(): ScoringConfig;
 }
 
 export abstract class BaseScoreStrategy implements IScoringStrategy {
   protected abstract calculateWeight(): number;
   abstract getName(): string;
+  abstract getConfig(): ScoringConfig;
 
-  protected calculateRotation(hour: number): number {
-    // Creates a sine wave that completes one cycle per day
-    // Output range: 0.5 to 1.5
-    return 1 + (Math.sin(hour * Math.PI / 12) / 2);
+  protected calculateTimeFactors(timeFactors: ScoringParams['timeFactors']): number {
+    const dailyRotation = 1 + (Math.sin(timeFactors.hourOfDay * Math.PI / 12) / 2);
+    const weekendBoost = timeFactors.dayOfWeek >= 5 ? 1.2 : 1.0;
+    const monthlyTrend = 1 + (timeFactors.weekOfMonth - 1) * 0.05;
+
+    return (
+      dailyRotation * 0.5 +
+      weekendBoost * 0.3 +
+      monthlyTrend * 0.2
+    );
   }
 
-  protected calculateDecay(earliestFollow: Date | undefined): number {
-    if (!earliestFollow) {
-      return 1.0;
-    }
+  protected calculateFollowerScore(metrics: ScoringParams['followerMetrics']): number {
+    const baseWeight = this.calculateWeight();
+    return (
+      (metrics.totalCount * baseWeight * 0.4) +
+      (metrics.recentGrowth * baseWeight * 0.3) +
+      (metrics.retentionRate * baseWeight * 0.2) +
+      (metrics.engagementScore * baseWeight * 0.1)
+    );
+  }
 
-    // Calculate decay based on months since first follow
-    const MONTH_IN_SECONDS = 2592000;
-    const monthsSinceFirstFollow = 
-      (Date.now() - earliestFollow.getTime()) / (MONTH_IN_SECONDS * 1000);
-    
-    return 1 / (1 + monthsSinceFirstFollow);
+  protected calculateAgeBoost(factors: ScoringParams['ageFactors']): number {
+    const baseAgeBoost = 1 / factors.accountAge;
+    return (
+      baseAgeBoost * 0.5 +
+      (factors.activityLevel / 7) * 0.3 + // Normalize weekly activity
+      factors.consistencyScore * 0.2
+    );
+  }
+
+  protected calculateTrendingScore(metrics: ScoringParams['trendingMetrics']): number {
+    return (
+      metrics.velocityScore * 0.4 +
+      metrics.accelerationScore * 0.4 +
+      (metrics.momentumPeriod / 30) * 0.2 // Normalize to monthly period
+    );
   }
 
   async calculateScore(params: ScoringParams): Promise<number> {
-    const weight = this.calculateWeight();
-    const rotationFactor = this.calculateRotation(params.currentHour);
-    const decayFactor = this.calculateDecay(params.earliestFollow);
-    const accountAgeBoost = (1 / params.accountAge) * (1 - weight);
+    const timeMultiplier = this.calculateTimeFactors(params.timeFactors);
+    const followerScore = this.calculateFollowerScore(params.followerMetrics);
+    const ageBoost = this.calculateAgeBoost(params.ageFactors);
+    const trendingScore = this.calculateTrendingScore(params.trendingMetrics);
 
+    const config = this.getConfig();
     return (
-      (params.followerCount * weight * decayFactor * rotationFactor) + 
-      accountAgeBoost
+      followerScore * timeMultiplier * config.weights.follower +
+      ageBoost * config.weights.age +
+      trendingScore * config.weights.trending
     );
   }
 }

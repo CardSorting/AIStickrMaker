@@ -1,9 +1,8 @@
 import { db } from "@db";
-import { users, follows, stickers, profiles } from "@db/schema";
-import { desc, eq, and, sql } from "drizzle-orm";
+import { users, follows, stickers, profiles, likes } from "@db/schema";
+import { desc, eq, and, sql, gt } from "drizzle-orm";
 import { IUserRepository, UserQueryParams } from "./IUserRepository";
-import { UserQueryResult, FollowerDataResult } from "../types";
-import { DrizzleTransaction } from "../types";
+import { UserQueryResult, FollowerDataResult, DrizzleTransaction, StickerQueryResult } from "../types";
 
 export class DrizzleUserRepository implements IUserRepository {
   constructor(private tx: DrizzleTransaction) {}
@@ -14,10 +13,33 @@ export class DrizzleUserRepository implements IUserRepository {
         userId: follows.followingId,
         count: sql<number>`count(*)::int`,
         earliestFollow: sql<Date>`MIN(${follows.createdAt})`,
+        recentFollowers: sql<number>`
+          COUNT(CASE WHEN ${follows.createdAt} > NOW() - INTERVAL '7 days' THEN 1 END)::int
+        `,
       })
       .from(follows)
       .groupBy(follows.followingId)
       .as('follower_counts');
+
+    const weeklyPostsSubquery = this.tx
+      .select({
+        userId: stickers.userId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(stickers)
+      .where(gt(stickers.createdAt, sql`NOW() - INTERVAL '7 days'`))
+      .groupBy(stickers.userId)
+      .as('weekly_posts');
+
+    const likesSubquery = this.tx
+      .select({
+        userId: stickers.userId,
+        likeCount: sql<number>`count(*)::int`,
+      })
+      .from(stickers)
+      .leftJoin(likes, eq(likes.stickerId, stickers.id))
+      .groupBy(stickers.userId)
+      .as('sticker_likes');
 
     const query = this.tx
       .select({
@@ -29,15 +51,32 @@ export class DrizzleUserRepository implements IUserRepository {
           avatarUrl: profiles.avatarUrl,
         },
         followerCount: sql<number>`COALESCE(follower_counts.count, 0)`,
-        earliestFollow: sql<Date>`follower_counts.earliest_follow`,
+        earliestFollow: followerSubquery.earliestFollow,
+        recentFollowers: followerSubquery.recentFollowers,
+        weeklyPosts: sql<number>`COALESCE(weekly_posts.count, 0)`,
+        totalLikes: sql<number>`COALESCE(sticker_likes.like_count, 0)`,
       })
       .from(users)
       .leftJoin(followerSubquery, eq(users.id, followerSubquery.userId))
-      .leftJoin(profiles, eq(users.id, profiles.userId));
+      .leftJoin(profiles, eq(users.id, profiles.userId))
+      .leftJoin(weeklyPostsSubquery, eq(users.id, weeklyPostsSubquery.userId))
+      .leftJoin(likesSubquery, eq(users.id, likesSubquery.userId))
+      .groupBy(
+        users.id,
+        users.username,
+        users.createdAt,
+        profiles.bio,
+        profiles.avatarUrl,
+        followerSubquery.count,
+        followerSubquery.earliestFollow,
+        followerSubquery.recentFollowers,
+        weeklyPostsSubquery.count,
+        likesSubquery.likeCount
+      );
 
     // Apply limit if provided
     if (params.limit) {
-      query.limit(params.limit + 1);
+      query.limit(params.limit);
     }
 
     return query.execute() as Promise<UserQueryResult[]>;
@@ -48,19 +87,30 @@ export class DrizzleUserRepository implements IUserRepository {
       .select({
         count: sql<number>`count(*)::int`,
         earliestFollow: sql<Date>`MIN(${follows.createdAt})`,
+        recentGrowth: sql<number>`
+          COUNT(CASE WHEN ${follows.createdAt} > NOW() - INTERVAL '7 days' THEN 1 END)::float /
+          NULLIF(COUNT(CASE WHEN ${follows.createdAt} <= NOW() - INTERVAL '7 days' THEN 1 END), 0)
+        `,
+        retentionRate: sql<number>`
+          COUNT(CASE WHEN ${follows.createdAt} <= NOW() - INTERVAL '30 days' THEN 1 END)::float /
+          NULLIF(COUNT(*), 0)
+        `,
       })
       .from(follows)
       .where(eq(follows.followingId, userId))
       .execute();
 
+    const stats = result[0];
     return {
       userId,
-      count: result[0]?.count || 0,
-      earliestFollow: result[0]?.earliestFollow || new Date(),
+      count: stats?.count || 0,
+      earliestFollow: stats?.earliestFollow || new Date(),
+      recentGrowth: stats?.recentGrowth || 0,
+      retentionRate: stats?.retentionRate || 1,
     };
   }
 
-  async getUserStickers(userId: string) {
+  async getUserStickers(userId: string): Promise<StickerQueryResult[]> {
     return this.tx.query.stickers.findMany({
       where: eq(stickers.userId, userId),
       limit: 1,
