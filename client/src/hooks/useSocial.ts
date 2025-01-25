@@ -22,10 +22,42 @@ export function useSocial(profileUserId?: string) {
     refetch: refetchProfile
   } = useQuery<Profile>({
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
-    queryFn: () => api.getProfile(profileUserId || currentUserId!),
+    queryFn: async () => {
+      try {
+        const response = await api.getProfile(profileUserId || currentUserId!) as Profile;
+        return {
+          ...response,
+          stickers: response.stickers || []
+        } as Profile;
+      } catch (err) {
+        console.error('Failed to load profile:', err);
+        return {
+          id: profileUserId || currentUserId!,
+          userId: profileUserId || currentUserId!,
+          username: 'Unknown User',
+          bio: null,
+          avatarUrl: null,
+          stickers: [],
+          isFollowing: false,
+          followerCount: 0,
+          followingCount: 0
+        };
+      }
+    },
     enabled: !!currentUserId && (!!profileUserId || !!currentUserId),
     refetchInterval: false,
     staleTime: 30000, // Consider data fresh for 30 seconds
+    initialData: {
+      id: profileUserId || currentUserId || '',
+      userId: profileUserId || currentUserId || '',
+      username: 'Unknown User',
+      bio: null,
+      avatarUrl: null,
+      stickers: [],
+      isFollowing: false,
+      followerCount: 0,
+      followingCount: 0
+    }
   });
 
   // Track if a sticker is being generated
@@ -52,7 +84,15 @@ export function useSocial(profileUserId?: string) {
     refetch: refetchRecent
   } = useQuery<RecentStickersResponse>({
     queryKey: ["/api/stickers/recent"],
-    queryFn: () => api.getRecentStickers(),
+    queryFn: async () => {
+      try {
+        const response = await api.getRecentStickers() as RecentStickersResponse;
+        return response;
+      } catch (err) {
+        console.error('Failed to load recent stickers:', err);
+        return { stickers: [] };
+      }
+    },
     enabled: !!currentUserId,
     refetchInterval: isGenerating ? 1000 : false, // Poll during generation
     staleTime: isGenerating ? 0 : 30000, // No cache during generation
