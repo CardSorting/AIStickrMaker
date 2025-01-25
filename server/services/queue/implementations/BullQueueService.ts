@@ -1,5 +1,7 @@
 import Queue from "bull";
 import { IQueueService, JobData, JobStatus, IJobProcessor, IQueueEventHandler } from "../interfaces/IQueueService";
+import IORedis from "ioredis";
+import type { RedisOptions } from "ioredis";
 
 interface CachedJobStatus {
   status: JobStatus;
@@ -8,10 +10,36 @@ interface CachedJobStatus {
 
 const CACHE_RETENTION_PERIOD = 30 * 1000; // 30 seconds
 const COMPLETED_JOB_RETENTION = 60; // Keep completed jobs for 60 seconds
+const MAX_RECONNECT_ATTEMPTS = 10;
+const INITIAL_BACKOFF = 1000; // 1 second
+const MAX_BACKOFF = 30000; // 30 seconds
+
+// Circuit breaker states
+const CIRCUIT_STATES = {
+  CLOSED: 'CLOSED',
+  OPEN: 'OPEN',
+  HALF_OPEN: 'HALF_OPEN'
+} as const;
+
+type CircuitState = typeof CIRCUIT_STATES[keyof typeof CIRCUIT_STATES];
+
+interface CircuitBreaker {
+  state: CircuitState;
+  failureCount: number;
+  lastFailureTime: number;
+  halfOpenTime: number;
+}
 
 export class BullQueueService implements IQueueService {
   private queue: Queue.Queue<JobData>;
   private statusCache = new Map<string, CachedJobStatus>();
+  private circuitBreaker: CircuitBreaker = {
+    state: CIRCUIT_STATES.CLOSED,
+    failureCount: 0,
+    lastFailureTime: 0,
+    halfOpenTime: 0
+  };
+  private reconnectAttempts = 0;
 
   constructor(
     redisUrl: string,
@@ -20,24 +48,80 @@ export class BullQueueService implements IQueueService {
   ) {
     // Clean up old cache entries periodically
     setInterval(() => this.cleanupCache(), CACHE_RETENTION_PERIOD);
+
+    // Configure Redis client with enhanced resilience
+    const redisOptions: RedisOptions = {
+      maxRetriesPerRequest: 3,
+      enableReadyCheck: true,
+      retryStrategy: (times: number) => {
+        if (times > MAX_RECONNECT_ATTEMPTS) {
+          this.handleCircuitBreaker('failure');
+          return null; // Stop retrying
+        }
+        const delay = Math.min(INITIAL_BACKOFF * Math.pow(2, times - 1), MAX_BACKOFF);
+        console.log(`Redis reconnection attempt ${times}, delay: ${delay}ms`);
+        return delay;
+      },
+      reconnectOnError: (err: Error) => {
+        console.error('Redis reconnect error:', err);
+        return true; // Always try to reconnect
+      },
+      // Socket level configurations
+      connectTimeout: 10000,
+      keepAlive: 30000,
+      enableOfflineQueue: true,
+    };
+
     this.queue = new Queue<JobData>("image-generation", redisUrl, {
+      redis: redisOptions,
       defaultJobOptions: {
         attempts: 3,
         backoff: {
           type: "exponential",
           delay: 1000,
         },
-        removeOnComplete: COMPLETED_JOB_RETENTION, // Keep completed jobs for 60 seconds
-        removeOnFail: false, // Keep failed jobs for manual inspection
+        removeOnComplete: COMPLETED_JOB_RETENTION,
+        removeOnFail: false,
       },
     });
 
-    // Set up job processing
+    // Set up connection monitoring
+    const redisClient = this.queue.client;
+    redisClient.on('connect', () => {
+      console.log('Redis client connecting...');
+    });
+
+    redisClient.on('ready', () => {
+      console.log('Redis client connected and ready');
+      this.handleCircuitBreaker('success');
+      this.reconnectAttempts = 0;
+    });
+
+    redisClient.on('error', (error) => {
+      console.error('Redis client error:', error);
+      this.reconnectAttempts++;
+      if (this.reconnectAttempts > MAX_RECONNECT_ATTEMPTS) {
+        this.handleCircuitBreaker('failure');
+      }
+    });
+
+    redisClient.on('close', () => {
+      console.log('Redis connection closed');
+    });
+
+    redisClient.on('reconnecting', (delay: number) => {
+      console.log(`Redis client reconnecting in ${delay}ms...`);
+    });
+
+    // Set up job processing with circuit breaker
     this.queue.process(async (job) => {
+      if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN) {
+        throw new Error('Circuit breaker is open - Redis connection is unstable');
+      }
       return this.jobProcessor.process(job);
     });
 
-    // Set up event handlers
+    // Set up event handlers with enhanced error tracking
     this.queue.on("completed", async (job, result) => {
       const status: JobStatus = {
         id: job.id.toString(),
@@ -56,6 +140,12 @@ export class BullQueueService implements IQueueService {
         failedReason: error.message,
       };
       this.cacheJobStatus(job.id.toString(), status);
+      
+      // Track Redis-specific errors
+      if (error.name === 'IORedisError' || error.message.includes('ECONNRESET')) {
+        this.handleCircuitBreaker('failure');
+      }
+      
       await this.eventHandler.onFailed(job, error);
     });
 
@@ -69,20 +159,73 @@ export class BullQueueService implements IQueueService {
       await this.eventHandler.onProgress(job, progress);
     });
 
-    // Error handling for the queue itself
+    // Enhanced error handling for the queue
     this.queue.on("error", (error) => {
       console.error("Queue error:", error);
+      if (error.message.includes('ECONNRESET') || error.message.includes('Redis connection lost')) {
+        this.handleCircuitBreaker('failure');
+      }
     });
 
-    // Graceful shutdown handling
+    // Graceful shutdown handling with cleanup
     process.on("SIGTERM", async () => {
-      await this.queue.close();
+      console.log('Gracefully shutting down queue...');
+      try {
+        await this.queue.pause(true);
+        await this.queue.close();
+        console.log('Queue shut down successfully');
+      } catch (error) {
+        console.error('Error during queue shutdown:', error);
+      }
     });
   }
 
+  private handleCircuitBreaker(event: 'success' | 'failure'): void {
+    const now = Date.now();
+    
+    if (event === 'failure') {
+      this.circuitBreaker.failureCount++;
+      this.circuitBreaker.lastFailureTime = now;
+      
+      if (this.circuitBreaker.failureCount >= 5 && this.circuitBreaker.state === CIRCUIT_STATES.CLOSED) {
+        console.log('Circuit breaker opening due to multiple failures');
+        this.circuitBreaker.state = CIRCUIT_STATES.OPEN;
+        this.circuitBreaker.halfOpenTime = now + 30000; // Try half-open after 30 seconds
+      }
+    } else if (event === 'success') {
+      if (this.circuitBreaker.state === CIRCUIT_STATES.HALF_OPEN) {
+        console.log('Circuit breaker closing after successful operation');
+        this.circuitBreaker.state = CIRCUIT_STATES.CLOSED;
+        this.circuitBreaker.failureCount = 0;
+      }
+    }
+    
+    // Check if we should move to half-open state
+    if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN && 
+        now >= this.circuitBreaker.halfOpenTime) {
+      console.log('Circuit breaker moving to half-open state');
+      this.circuitBreaker.state = CIRCUIT_STATES.HALF_OPEN;
+    }
+  }
+
   async addJob(data: JobData): Promise<string> {
-    const job = await this.queue.add(data);
-    return job.id.toString();
+    if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN) {
+      throw new Error('Service temporarily unavailable due to connection issues');
+    }
+    
+    try {
+      const job = await this.queue.add(data);
+      if (this.circuitBreaker.state === CIRCUIT_STATES.HALF_OPEN) {
+        this.handleCircuitBreaker('success');
+      }
+      return job.id.toString();
+    } catch (error) {
+      if (error instanceof Error && 
+          (error.message.includes('ECONNRESET') || error.message.includes('Redis connection lost'))) {
+        this.handleCircuitBreaker('failure');
+      }
+      throw error;
+    }
   }
 
   private cacheJobStatus(jobId: string, status: JobStatus): void {
