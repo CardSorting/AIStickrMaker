@@ -1,8 +1,9 @@
-import { createClient, User, Session } from '@supabase/supabase-js';
+import { User, Session } from '@supabase/supabase-js';
 import { Auth } from '@supabase/auth-ui-react';
 import { ThemeSupa } from '@supabase/auth-ui-shared';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/lib/auth/supabase';
 
 interface AuthContextType {
   user: User | null;
@@ -13,21 +14,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Initialize Supabase client with persistence
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL!,
-  import.meta.env.VITE_SUPABASE_ANON_KEY!,
-  {
-    auth: {
-      persistSession: true,
-      storageKey: 'supabase.auth.token',
-      storage: window.localStorage,
-      autoRefreshToken: true,
-      detectSessionInUrl: true
-    }
-  }
-);
 
 interface AuthProviderProps {
   children: ReactNode;
