@@ -59,12 +59,57 @@ export function useComments({ profileId }: UseCommentsProps) {
     }
   };
 
+  const updateCommentVote = (commentId: string, voteType: 'upvote' | 'downvote' | null, voteChange: number) => {
+    setComments(prevComments => 
+      prevComments.map(comment => {
+        if (comment.id === commentId) {
+          return {
+            ...comment,
+            voteCount: comment.voteCount + voteChange,
+            userVote: voteType
+          };
+        }
+        // Handle nested replies
+        if (comment.replies) {
+          return {
+            ...comment,
+            replies: comment.replies.map(reply => 
+              reply.id === commentId 
+                ? { ...reply, voteCount: reply.voteCount + voteChange, userVote: voteType }
+                : reply
+            )
+          };
+        }
+        return comment;
+      })
+    );
+  };
+
   const handleVote = async (commentId: string, voteType: 'upvote' | 'downvote') => {
     try {
       setIsVoting(true);
+      // Find current comment state
+      const currentComment = comments.find(c => c.id === commentId) || 
+        comments.flatMap(c => c.replies || []).find(r => r.id === commentId);
+      
+      if (!currentComment) return;
+
+      // Calculate vote change for optimistic update
+      let voteChange = 1;
+      if (currentComment.userVote === 'downvote' && voteType === 'upvote') {
+        voteChange = 2; // From -1 to +1 = change of 2
+      } else if (currentComment.userVote === 'upvote' && voteType === 'downvote') {
+        voteChange = -2; // From +1 to -1 = change of -2
+      } else if (currentComment.userVote === voteType) {
+        voteChange = -1; // Removing existing vote
+      }
+
+      // Optimistic update
+      updateCommentVote(commentId, voteType, voteChange);
+
       const response = await voteComment(commentId, voteType);
       
-      // Update comment in state
+      // Update with actual server response
       setComments(prevComments => 
         prevComments.map(comment => {
           if (comment.id === commentId) {
@@ -74,12 +119,24 @@ export function useComments({ profileId }: UseCommentsProps) {
               userVote: voteType
             };
           }
+          // Handle nested replies
+          if (comment.replies) {
+            return {
+              ...comment,
+              replies: comment.replies.map(reply =>
+                reply.id === commentId
+                  ? { ...reply, voteCount: response.comment.voteCount, userVote: voteType }
+                  : reply
+              )
+            };
+          }
           return comment;
         })
       );
     } catch (err) {
       console.error("Error voting on comment:", err);
-      throw err;
+      // Revert optimistic update on error
+      await fetchComments();
     } finally {
       setIsVoting(false);
     }
@@ -88,9 +145,21 @@ export function useComments({ profileId }: UseCommentsProps) {
   const handleRemoveVote = async (commentId: string) => {
     try {
       setIsVoting(true);
+      // Find current comment state
+      const currentComment = comments.find(c => c.id === commentId) ||
+        comments.flatMap(c => c.replies || []).find(r => r.id === commentId);
+      
+      if (!currentComment) return;
+
+      // Calculate vote change for optimistic update
+      const voteChange = currentComment.userVote === 'upvote' ? -1 : 1;
+
+      // Optimistic update
+      updateCommentVote(commentId, null, voteChange);
+
       const response = await removeCommentVote(commentId);
       
-      // Update comment in state
+      // Update with actual server response
       setComments(prevComments => 
         prevComments.map(comment => {
           if (comment.id === commentId) {
@@ -100,12 +169,24 @@ export function useComments({ profileId }: UseCommentsProps) {
               userVote: null
             };
           }
+          // Handle nested replies
+          if (comment.replies) {
+            return {
+              ...comment,
+              replies: comment.replies.map(reply =>
+                reply.id === commentId
+                  ? { ...reply, voteCount: response.comment.voteCount, userVote: null }
+                  : reply
+              )
+            };
+          }
           return comment;
         })
       );
     } catch (err) {
       console.error("Error removing vote:", err);
-      throw err;
+      // Revert optimistic update on error
+      await fetchComments();
     } finally {
       setIsVoting(false);
     }

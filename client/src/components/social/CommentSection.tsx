@@ -3,7 +3,8 @@ import { Comment } from "@/types/social";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageCircle, Reply, ThumbsUp, ThumbsDown } from "lucide-react";
+import { MessageCircle, Reply, ThumbsUp, ThumbsDown, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 
 interface CommentSectionProps {
@@ -60,6 +61,10 @@ export function CommentSection({
               <Button
                 size="sm"
                 variant={comment.userVote === 'upvote' ? 'default' : 'ghost'}
+                className={cn(
+                  "hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors",
+                  comment.userVote === 'upvote' && "bg-green-100 hover:bg-green-200 dark:bg-green-900/50 dark:hover:bg-green-900/70 text-green-700 dark:text-green-400"
+                )}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -71,12 +76,29 @@ export function CommentSection({
                 }}
                 disabled={isVoting}
               >
-                <ThumbsUp className="h-4 w-4" />
+                {isVoting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ThumbsUp className={cn(
+                    "h-4 w-4",
+                    comment.userVote === 'upvote' && "text-green-700 dark:text-green-400"
+                  )} />
+                )}
               </Button>
-              <span className="text-sm font-medium my-1">{comment.voteCount || 0}</span>
+              <span className={cn(
+                "text-sm font-medium my-1 transition-all duration-300",
+                comment.voteCount > 0 && "text-green-600 dark:text-green-400",
+                comment.voteCount < 0 && "text-red-600 dark:text-red-400"
+              )}>
+                {comment.voteCount || 0}
+              </span>
               <Button
                 size="sm"
                 variant={comment.userVote === 'downvote' ? 'default' : 'ghost'}
+                className={cn(
+                  "hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors",
+                  comment.userVote === 'downvote' && "bg-red-100 hover:bg-red-200 dark:bg-red-900/50 dark:hover:bg-red-900/70 text-red-700 dark:text-red-400"
+                )}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -88,7 +110,14 @@ export function CommentSection({
                 }}
                 disabled={isVoting}
               >
-                <ThumbsDown className="h-4 w-4" />
+                {isVoting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ThumbsDown className={cn(
+                    "h-4 w-4",
+                    comment.userVote === 'downvote' && "text-red-700 dark:text-red-400"
+                  )} />
+                )}
               </Button>
             </div>
             <Avatar className="h-8 w-8">
