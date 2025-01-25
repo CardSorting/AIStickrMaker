@@ -37,22 +37,52 @@ export class AuthenticatedHttpClient {
   }
 
   private async getAuthToken(): Promise<string | null> {
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token ?? null;
+    try {
+      // First try to get current session
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      
+      if (!currentSession) {
+        return null;
+      }
+
+      // Check if token needs refresh (refresh 5 minutes before expiry)
+      const expiresAt = new Date(currentSession.expires_at! * 1000);
+      const timeUntilExpiry = expiresAt.getTime() - Date.now();
+      
+      if (timeUntilExpiry < 300000) { // 5 minutes
+        // Try to refresh the session
+        const { data: { session: refreshedSession } } = await supabase.auth.refreshSession();
+        return refreshedSession?.access_token ?? null;
+      }
+
+      return currentSession.access_token;
+    } catch (error) {
+      console.error('Failed to get auth token:', error);
+      return null;
+    }
   }
 
   private setupInterceptors(): void {
     // Request interceptor
     this.axiosInstance.interceptors.request.use(
       async (config: InternalAxiosRequestConfig) => {
-        const token = await this.getAuthToken();
-        if (token) {
+        try {
+          const token = await this.getAuthToken();
+          if (!token) {
+            // If no token, redirect to auth page
+            window.location.href = '/auth';
+            return Promise.reject(new Error('No valid session'));
+          }
           config.headers = config.headers || {};
           config.headers['Authorization'] = `Bearer ${token}`;
+          return config;
+        } catch (error) {
+          console.error('Request interceptor error:', error);
+          return Promise.reject(error);
         }
-        return config;
       },
       (error: AxiosError) => {
+        console.error('Request interceptor rejection:', error);
         return Promise.reject(error);
       }
     );

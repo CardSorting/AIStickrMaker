@@ -34,6 +34,39 @@ export function SupabaseAuthProvider({
   const { toast } = useToast();
 
   useEffect(() => {
+    let visibilityChangeTimeout: NodeJS.Timeout;
+
+    // Handle tab visibility changes
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === 'visible') {
+        // Clear any pending timeout
+        if (visibilityChangeTimeout) {
+          clearTimeout(visibilityChangeTimeout);
+        }
+        
+        // Add a small delay to prevent rapid re-authentication
+        visibilityChangeTimeout = setTimeout(async () => {
+          try {
+            // Check and refresh session
+            const { data: { session: currentSession } } = await supabase.auth.getSession();
+            if (currentSession) {
+              const { data: { session: refreshedSession } } = await supabase.auth.refreshSession();
+              if (refreshedSession) {
+                setSession(refreshedSession);
+                setUser(refreshedSession.user);
+                console.log('Session refreshed on tab focus');
+              }
+            }
+          } catch (error) {
+            console.error('Failed to refresh session on tab focus:', error);
+          }
+        }, 100);
+      }
+    };
+
+    // Add visibility change listener
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     // Initialize auth state
     const initAuth = async () => {
       try {
@@ -123,6 +156,10 @@ export function SupabaseAuthProvider({
     return () => {
       subscription.unsubscribe();
       clearInterval(sessionMonitor);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (visibilityChangeTimeout) {
+        clearTimeout(visibilityChangeTimeout);
+      }
     };
   }, []);
 
