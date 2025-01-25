@@ -105,6 +105,15 @@ export async function getJobStatus(jobId: string, token?: string) {
   return response.json();
 }
 
+export async function discoverUsers(cursor?: string, token?: string) {
+  const url = new URL("/api/users/discover", window.location.origin);
+  if (cursor) {
+    url.searchParams.set("cursor", cursor);
+  }
+  const response = await fetchWithAuth(url.toString(), {}, { token });
+  return response.json();
+}
+
 // Hook for components to use the API with auth
 export function useApi() {
   const { getToken } = useAuth();
@@ -159,6 +168,11 @@ export function useApi() {
       const token = await getToken();
       if (!token) throw new Error('Authentication required');
       return getJobStatus(jobId, token);
+    },
+    discoverUsers: async (cursor?: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('Authentication required');
+      return discoverUsers(cursor, token);
     },
   };
 }

@@ -12,6 +12,7 @@ const NotFound = lazy(() => import("@/pages/not-found"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const Landing = lazy(() => import("@/pages/landing"));
 const Profile = lazy(() => import("@/pages/profile"));
+const Discover = lazy(() => import("@/pages/discover"));
 
 if (!import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) {
   throw new Error("Missing Clerk Publishable Key");
@@ -53,6 +54,13 @@ function Router() {
               {() => (
                 <ProtectedRoute>
                   <Profile />
+                </ProtectedRoute>
+              )}
+            </Route>
+            <Route path="/discover">
+              {() => (
+                <ProtectedRoute>
+                  <Discover />
                 </ProtectedRoute>
               )}
             </Route>

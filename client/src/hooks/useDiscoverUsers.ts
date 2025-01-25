@@ -1,0 +1,62 @@
+import { useApi } from "@/lib/api";
+import { Profile } from "@/types/social";
+import { useInfiniteQuery, useMutation, useQueryClient, InfiniteData } from "@tanstack/react-query";
+
+interface DiscoverUsersResponse {
+  users: Profile[];
+  nextCursor?: string;
+}
+
+export function useDiscoverUsers() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+
+  // Fetch users for discovery
+  const {
+    data,
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useInfiniteQuery<DiscoverUsersResponse, Error, InfiniteData<DiscoverUsersResponse>, [string], string | undefined>({
+    queryKey: ["/api/users/discover"],
+    queryFn: ({ pageParam }) => api.discoverUsers(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    initialPageParam: undefined,
+    staleTime: 30000, // Consider data fresh for 30 seconds
+  });
+
+  // Follow user mutation
+  const followMutation = useMutation({
+    mutationFn: (userId: string) => api.followUser(userId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["/api/users/discover"],
+      });
+    },
+  });
+
+  // Unfollow user mutation
+  const unfollowMutation = useMutation({
+    mutationFn: (userId: string) => api.unfollowUser(userId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["/api/users/discover"],
+      });
+    },
+  });
+
+  return {
+    users: data?.pages.flatMap((page: DiscoverUsersResponse) => page.users) || [],
+    isLoading,
+    error,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    followUser: followMutation.mutate,
+    unfollowUser: unfollowMutation.mutate,
+    isFollowing: followMutation.isPending,
+    isUnfollowing: unfollowMutation.isPending,
+  };
+}
