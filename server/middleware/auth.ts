@@ -30,7 +30,11 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
     const sessionToken = req.header('Authorization')?.split(' ')[1];
     
     if (!sessionToken) {
-      console.error('No session token in Authorization header');
+      console.error('Auth error: No session token in Authorization header', {
+        headers: req.headers,
+        url: req.url,
+        method: req.method
+      });
       return res.status(401).json({ 
         error: 'No session token provided',
         type: 'auth_error',
@@ -44,7 +48,11 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
     });
 
     if (!verifiedToken.sub) {
-      console.error('Token verified but no subject (sub) claim');
+      console.error('Auth error: Token verified but no subject (sub) claim', {
+        token: verifiedToken,
+        url: req.url,
+        method: req.method
+      });
       return res.status(401).json({ 
         error: 'Invalid session token',
         type: 'auth_error',
@@ -64,9 +72,12 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
 
     next();
   } catch (error) {
-    console.error('Token verification failed:', {
+    console.error('Auth error: Token verification failed', {
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
+      url: req.url,
+      method: req.method,
+      headers: req.headers
     });
     return res.status(401).json({ 
       error: 'Invalid session token',
@@ -80,7 +91,11 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
 export const ensureUserExists = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.auth?.userId) {
-      console.error('No auth.userId in request');
+      console.error('Auth error: No auth.userId in request', {
+        url: req.url,
+        method: req.method,
+        auth: req.auth
+      });
       return res.status(401).json({ 
         error: 'Unauthorized',
         type: 'auth_error',
@@ -128,7 +143,13 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
       } catch (error: any) {
         // If error is not a unique violation, return 500
         if (error?.code !== '23505') {
-          console.error('Error creating user:', error);
+          console.error('Auth error: Failed to create user', {
+            error: error instanceof Error ? error.message : String(error),
+            stack: error instanceof Error ? error.stack : undefined,
+            userId: req.auth.userId,
+            url: req.url,
+            method: req.method
+          });
           return res.status(500).json({ error: 'Failed to create user' });
         }
         // If it's a unique violation, the user was created by another request
@@ -138,7 +159,13 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
 
     next();
   } catch (error) {
-    console.error('Error in ensureUserExists middleware:', error);
+    console.error('Auth error: ensureUserExists middleware failed', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      userId: req.auth?.userId,
+      url: req.url,
+      method: req.method
+    });
     res.status(500).json({ error: 'Internal server error' });
   }
 };
@@ -166,12 +193,21 @@ export const optionalAuth = async (req: AuthRequest, res: Response, next: NextFu
       }
     } catch (error) {
       // If token verification fails, continue without auth
-      console.warn('Token verification failed in optionalAuth:', error);
+      console.warn('Auth warning: Token verification failed in optionalAuth', {
+        error: error instanceof Error ? error.message : String(error),
+        url: req.url,
+        method: req.method
+      });
     }
     
     next();
   } catch (error) {
-    console.error('Error in optionalAuth middleware:', error);
+    console.error('Auth error: optionalAuth middleware failed', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      url: req.url,
+      method: req.method
+    });
     next();
   }
 };

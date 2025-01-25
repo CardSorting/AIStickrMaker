@@ -23,6 +23,12 @@ export function useSocial(profileUserId?: string) {
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
     queryFn: () => api.getProfile(profileUserId || currentUserId!),
     enabled: isAuthLoaded && !!currentUserId && !!getToken && (!!profileUserId || !!currentUserId),
+    retry: (failureCount, error) => {
+      if (error.message === "Authentication required") {
+        return false; // Don't retry auth failures
+      }
+      return failureCount < 3;
+    },
     refetchInterval: false,
     staleTime: 30000, // Consider data fresh for 30 seconds
   });
@@ -53,6 +59,12 @@ export function useSocial(profileUserId?: string) {
     queryKey: ["/api/stickers/recent"],
     queryFn: () => api.getRecentStickers(),
     enabled: isAuthLoaded && !!currentUserId && !!getToken,
+    retry: (failureCount, error) => {
+      if (error.message === "Authentication required") {
+        return false; // Don't retry auth failures
+      }
+      return failureCount < 3;
+    },
     refetchInterval: isGenerating ? 1000 : false, // Poll during generation
     staleTime: isGenerating ? 0 : 30000, // No cache during generation
   });

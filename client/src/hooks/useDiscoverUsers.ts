@@ -11,7 +11,7 @@ interface DiscoverUsersResponse {
 export function useDiscoverUsers() {
   const api = useApi();
   const queryClient = useQueryClient();
-  const { isLoaded: isAuthLoaded } = useAuth();
+  const { isLoaded: isAuthLoaded, getToken } = useAuth();
 
   // Fetch users for discovery
   const {
@@ -27,7 +27,13 @@ export function useDiscoverUsers() {
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     initialPageParam: undefined,
     staleTime: 30000, // Consider data fresh for 30 seconds
-    enabled: isAuthLoaded, // Only fetch when auth is loaded
+    enabled: isAuthLoaded && !!getToken, // Only fetch when auth is fully loaded and token is available
+    retry: (failureCount, error) => {
+      if (error.message === "Authentication required") {
+        return false; // Don't retry auth failures
+      }
+      return failureCount < 3;
+    },
   });
 
   // Follow user mutation

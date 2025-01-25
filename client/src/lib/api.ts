@@ -19,7 +19,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}, apiOptions:
   if (!response.ok) {
     const errorText = await response.text();
     if (response.status === 401) {
-      throw new Error("Please sign in to continue");
+      throw new Error("Authentication required");
     }
     throw new Error(errorText);
   }
@@ -121,57 +121,90 @@ export function useApi() {
   return {
     generateSticker: async (prompt: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return generateSticker(prompt, token);
     },
     uploadImage: async (file: File) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return uploadImage(file, token);
     },
     getRecentStickers: async () => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return getRecentStickers(token);
     },
     getProfile: async (userId: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return getProfile(userId, token);
     },
     updateProfile: async (data: { bio?: string; avatarUrl?: string }) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return updateProfile(data, token);
     },
     followUser: async (userId: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return followUser(userId, token);
     },
     unfollowUser: async (userId: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return unfollowUser(userId, token);
     },
     likeSticker: async (stickerId: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return likeSticker(stickerId, token);
     },
     unlikeSticker: async (stickerId: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return unlikeSticker(stickerId, token);
     },
     getJobStatus: async (jobId: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return getJobStatus(jobId, token);
     },
     discoverUsers: async (cursor?: string) => {
       const token = await getToken();
-      if (!token) throw new Error('Authentication required');
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
       return discoverUsers(cursor, token);
     },
   };
