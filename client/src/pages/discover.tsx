@@ -5,7 +5,19 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "@clerk/clerk-react";
 
 export default function DiscoverPage() {
-  const { isLoaded: isAuthLoaded } = useAuth();
+  const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
+
+  // Always call hooks at the top level
+  const {
+    users,
+    isLoading: isLoadingUsers,
+    error,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    followUser,
+    unfollowUser,
+  } = useDiscoverUsers();
 
   // Show loading state while auth is initializing
   if (!isAuthLoaded) {
@@ -16,18 +28,23 @@ export default function DiscoverPage() {
     );
   }
 
-  const {
-    users,
-    isLoading,
-    error,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-    followUser,
-    unfollowUser,
-  } = useDiscoverUsers();
+  if (!isSignedIn) {
+    return (
+      <div className="container py-8 max-w-6xl">
+        <div className="text-center py-12 bg-background rounded-lg border">
+          <h3 className="text-lg font-semibold mb-2">Sign in to discover creators</h3>
+          <p className="text-muted-foreground mb-4">
+            Join our community to find and follow other creators
+          </p>
+          <Button variant="outline" onClick={() => window.location.href = "/sign-in"}>
+            Sign In
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
-  if (isLoading) {
+  if (isLoadingUsers) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -81,7 +98,7 @@ export default function DiscoverPage() {
         </div>
       )}
 
-      {!isLoading && users.length === 0 && (
+      {!isLoadingUsers && users.length === 0 && (
         <div className="text-center py-12 bg-background rounded-lg border">
           <h3 className="text-lg font-semibold mb-2">No users found</h3>
           <p className="text-muted-foreground">
