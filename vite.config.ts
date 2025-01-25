@@ -37,7 +37,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'wouter'],
-          'clerk': ['@clerk/clerk-react'],
+          'supabase': ['@supabase/supabase-js'],
           'tanstack': ['@tanstack/react-query'],
           'ui-components': [
             '@radix-ui/react-alert-dialog',

@@ -1,8 +1,16 @@
 import { Router } from "express";
 import { db } from "@db";
 import { profiles, follows, likes, users } from "@db/schema";
-import { requireAuth, type AuthRequest } from "../middleware/auth";
-import { getUserUUID } from "../utils/auth";
+import { requireAuth } from "../middleware/auth";
+import type { Request } from "express";
+
+interface AuthRequest extends Request {
+  auth?: {
+    userId: string;
+    sessionId?: string;
+    isAuthenticated: boolean;
+  };
+}
 import { Response } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { stickers } from "@db/schema";
@@ -10,10 +18,10 @@ import { stickers } from "@db/schema";
 const router = Router();
 
 // Toggle sticker publish status
-router.post("/stickers/:id/publish", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/stickers/:id/publish", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const stickerId = req.params.id;
-    const userUUID = await getUserUUID(req.auth!.userId);
+    const userUUID = req.auth!.userId;
 
     // Get the sticker and verify ownership
     const sticker = await db.query.stickers.findFirst({
@@ -56,12 +64,11 @@ router.post("/stickers/:id/publish", ...requireAuth, async (req: AuthRequest, re
   }
 });
 
-
 // Update or create profile
-router.post("/profile", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/profile", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const { bio, avatarUrl } = req.body;
-    const userUUID = await getUserUUID(req.auth!.userId);
+    const userUUID = req.auth!.userId;
 
     // Upsert profile (create or update)
     await db.insert(profiles)
@@ -83,30 +90,10 @@ router.post("/profile", ...requireAuth, async (req: AuthRequest, res: Response) 
 });
 
 // Get user profile with stats
-router.get("/profile/:userId", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/profile/:userId", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
-    // Check if the userId is a Clerk ID (starts with "user_") or UUID
-    const isClerkId = req.params.userId.startsWith('user_');
-    console.log(`Profile request for ${req.params.userId} (isClerkId: ${isClerkId})`);
-    
-    // For non-Clerk IDs, verify it's a valid UUID that exists in the database
-    let targetUserUUID: string;
-    if (isClerkId) {
-      targetUserUUID = await getUserUUID(req.params.userId);
-    } else {
-      // Check if user exists with this UUID
-      const user = await db.query.users.findFirst({
-        where: eq(users.id, req.params.userId),
-        columns: { id: true }
-      });
-      if (!user) {
-        console.error(`No user found with UUID: ${req.params.userId}`);
-        return res.status(404).json({ message: "User not found" });
-      }
-      targetUserUUID = req.params.userId;
-    }
-    
-    const currentUserUUID = await getUserUUID(req.auth!.userId);
+    const targetUserUUID = req.params.userId;
+    const currentUserUUID = req.auth!.userId;
 
     // Get user profile with stats
     const userProfile = await db.transaction(async (tx) => {
@@ -203,27 +190,23 @@ router.get("/profile/:userId", ...requireAuth, async (req: AuthRequest, res: Res
 });
 
 // Follow user
-router.post("/follow/:userId", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/follow/:userId", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
-    const isClerkId = req.params.userId.startsWith('user_');
-    
-    let targetUserUUID: string;
-    if (isClerkId) {
-      targetUserUUID = await getUserUUID(req.params.userId);
-    } else {
-      const user = await db.query.users.findFirst({
-        where: eq(users.id, req.params.userId),
-        columns: { id: true }
-      });
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      targetUserUUID = req.params.userId;
-    }
-    const currentUserUUID = await getUserUUID(req.auth!.userId);
+    const targetUserUUID = req.params.userId;
+    const currentUserUUID = req.auth!.userId;
 
     if (targetUserUUID === currentUserUUID) {
       return res.status(400).json({ message: "Cannot follow yourself" });
+    }
+
+    // Verify target user exists
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, targetUserUUID),
+      columns: { id: true }
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
 
     await db.insert(follows)
@@ -241,24 +224,20 @@ router.post("/follow/:userId", ...requireAuth, async (req: AuthRequest, res: Res
 });
 
 // Unfollow user
-router.delete("/follow/:userId", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.delete("/follow/:userId", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
-    const isClerkId = req.params.userId.startsWith('user_');
-    
-    let targetUserUUID: string;
-    if (isClerkId) {
-      targetUserUUID = await getUserUUID(req.params.userId);
-    } else {
-      const user = await db.query.users.findFirst({
-        where: eq(users.id, req.params.userId),
-        columns: { id: true }
-      });
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      targetUserUUID = req.params.userId;
+    const targetUserUUID = req.params.userId;
+    const currentUserUUID = req.auth!.userId;
+
+    // Verify target user exists
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, targetUserUUID),
+      columns: { id: true }
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
-    const currentUserUUID = await getUserUUID(req.auth!.userId);
 
     await db.delete(follows)
       .where(
@@ -276,10 +255,10 @@ router.delete("/follow/:userId", ...requireAuth, async (req: AuthRequest, res: R
 });
 
 // Like sticker
-router.post("/stickers/:id/like", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/stickers/:id/like", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const stickerId = req.params.id;
-    const userUUID = await getUserUUID(req.auth!.userId);
+    const userUUID = req.auth!.userId;
 
     await db.insert(likes)
       .values({
@@ -296,10 +275,10 @@ router.post("/stickers/:id/like", ...requireAuth, async (req: AuthRequest, res: 
 });
 
 // Unlike sticker
-router.delete("/stickers/:id/like", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.delete("/stickers/:id/like", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const stickerId = req.params.id;
-    const userUUID = await getUserUUID(req.auth!.userId);
+    const userUUID = req.auth!.userId;
 
     await db.delete(likes)
       .where(

@@ -5,7 +5,7 @@ declare global {
     interface Request {
       auth?: {
         userId: string;
-        sessionId: string;
+        sessionId?: string;  // Make sessionId optional
         isAuthenticated: boolean;
       };
     }

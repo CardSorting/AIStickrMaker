@@ -18,17 +18,13 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { createSecurityModule } from "./modules/SecurityModule";
-import { createAuthModule } from "./modules/AuthModule";
+import { authModule } from "./middleware/auth";
 
 const app = express();
 
 // Initialize modules with current environment
 const environment = app.get('env');
 const securityModule = createSecurityModule(environment);
-const authModule = createAuthModule(environment);
-
-// Initialize auth system
-authModule.initialize();
 
 // Only apply CSP in production
 if (environment === 'production') {

@@ -1,6 +1,6 @@
 import { useApi } from "@/lib/api";
-import { useAuth } from "@clerk/clerk-react";
-import { useMutation, useQuery, useQueryClient, Query } from "@tanstack/react-query";
+import { useAuth } from "@/providers/SupabaseAuthProvider";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Profile, SocialSticker } from "@/types/social";
 import { useState, useEffect } from "react";
 
@@ -10,7 +10,8 @@ interface RecentStickersResponse {
 
 export function useSocial(profileUserId?: string) {
   const api = useApi();
-  const { userId: currentUserId } = useAuth();
+  const { user } = useAuth();
+  const currentUserId = user?.id;
   const queryClient = useQueryClient();
 
   // Get profile data

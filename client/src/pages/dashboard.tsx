@@ -6,14 +6,14 @@ import { useApi } from "@/lib/api";
 import { Loader2, Upload } from "lucide-react";
 import { useRef, useEffect } from "react";
 import { useStickerGeneration } from "@/hooks/useStickerGeneration";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@/providers/SupabaseAuthProvider";
 import { PromptForm } from "@/components/prompt/PromptForm";
 import { StickerCard } from "@/components/social/StickerCard";
 import { useRecentStickers } from "@/hooks/useRecentStickers";
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const { isLoaded: isAuthLoaded, isSignedIn, userId } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const api = useApi();
   
@@ -121,18 +121,18 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {!isAuthLoaded ? (
+        {isAuthLoading ? (
           <Card>
             <CardContent className="py-6 text-center">
               <Loader2 className="h-5 w-5 animate-spin mx-auto" />
               <p className="text-muted-foreground mt-2">Loading...</p>
             </CardContent>
           </Card>
-        ) : !isSignedIn ? (
+        ) : !user ? (
           <Card>
             <CardContent className="py-6 text-center">
               <p className="text-muted-foreground mb-4">Please sign in to create stickers</p>
-              <Button variant="outline" onClick={() => window.location.href = "/sign-in"}>
+              <Button variant="outline" onClick={() => window.location.href = "/auth"}>
                 Sign In
               </Button>
             </CardContent>

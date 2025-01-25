@@ -9,10 +9,10 @@ const bytea = customType<{ data: Buffer }>({
   },
 });
 
-// Users table to store Clerk user data
+// Users table to store Supabase user data
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
-  clerkId: text("clerk_id").notNull().unique(),
+  supabaseId: text("supabase_id").notNull().unique(),
   email: text("email").notNull(),
   username: text("username").notNull(),
   isActive: boolean("is_active").default(true).notNull(),
