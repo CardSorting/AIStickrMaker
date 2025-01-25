@@ -121,10 +121,10 @@ export function SupabaseAuthProvider({ children, redirectTo = '/dashboard' }: Au
               input: 'auth-input',
             },
           }}
-          providers={['github', 'google']}
           redirectTo={redirectTo}
-          magicLink={true}
           theme="dark"
+          view="sign_in"
+          showLinks={false}
         />
       </div>
     );
