@@ -1,0 +1,89 @@
+import { PgTransaction } from "drizzle-orm/pg-core";
+import { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
+import { ExtractTablesWithRelations, sql } from "drizzle-orm";
+import * as schema from "@db/schema";
+
+export type DrizzleTransaction = PgTransaction<
+  NodePgQueryResultHKT,
+  typeof schema,
+  ExtractTablesWithRelations<typeof schema>
+>;
+
+export interface User {
+  id: string;
+  username: string;
+  createdAt: Date;
+  profile?: {
+    bio: string | null;
+    avatarUrl: string | null;
+  } | null;
+  followerCount: number;
+  score: number;
+}
+
+export interface MappedUser {
+  id: string;
+  userId: string;
+  username: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  isFollowing: boolean;
+  followerCount: number;
+  stickers: Array<{
+    id: string;
+    prompt: string;
+    status: string;
+    createdAt: Date;
+    url?: string;
+    likeCount: number;
+    isLiked: boolean;
+  }>;
+}
+
+export interface ScoringParams {
+  followerCount: number;
+  accountAge: number; // in days
+  earliestFollow?: Date;
+  currentHour: number;
+}
+
+export interface UserQueryResult {
+  id: string;
+  username: string;
+  createdAt: Date;
+  profile: {
+    bio: string | null;
+    avatarUrl: string | null;
+  } | null;
+  followerCount: number;
+  earliestFollow?: Date;
+}
+
+export interface StickerQueryResult {
+  id: string;
+  prompt: string;
+  status: string;
+  createdAt: Date;
+  likes: Array<{
+    userId: string;
+  }>;
+}
+
+export interface FollowerDataResult {
+  userId: string;
+  count: number;
+  earliestFollow: Date;
+}
+
+export interface QueryResult<T> {
+  data: T[];
+  hasNextPage: boolean;
+  nextCursor?: string;
+}
+
+export interface DiscoveryConfig {
+  defaultLimit: number;
+  maxLimit: number;
+  minAccountAge: number; // in days
+  maxAccountAge: number; // in days
+}
