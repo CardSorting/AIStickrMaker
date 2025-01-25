@@ -107,34 +107,10 @@ export function SupabaseAuthProvider({
     );
   }
 
+  // For protected routes, redirect to auth page if no session
   if (!session && requireAuth) {
-    return (
-      <div className="mx-auto max-w-md p-8">
-        <Auth
-          supabaseClient={supabase}
-          appearance={{
-            theme: ThemeSupa,
-            variables: {
-              default: {
-                colors: {
-                  brand: 'hsl(222.2 47.4% 11.2%)',
-                  brandAccent: 'hsl(222.2 47.4% 11.2%)',
-                },
-              },
-            },
-            className: {
-              container: 'auth-container',
-              button: 'auth-button',
-              input: 'auth-input',
-            },
-          }}
-          redirectTo={redirectTo}
-          theme="dark"
-          view={defaultView}
-          showLinks={true}
-        />
-      </div>
-    );
+    window.location.href = '/auth';
+    return null;
   }
 
   return (
