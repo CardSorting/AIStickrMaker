@@ -35,6 +35,9 @@ export function SupabaseAuthProvider({
 
   useEffect(() => {
     let visibilityChangeTimeout: NodeJS.Timeout;
+    let routeChangeTimeout: NodeJS.Timeout;
+    let lastRefreshTime = 0;
+    const REFRESH_COOLDOWN = 5000; // 5 seconds cooldown between refreshes
 
     // Handle tab visibility changes
     const handleVisibilityChange = async () => {
@@ -47,13 +50,22 @@ export function SupabaseAuthProvider({
         // Add a small delay to prevent rapid re-authentication
         visibilityChangeTimeout = setTimeout(async () => {
           try {
+            // Check cooldown
+            const now = Date.now();
+            if (now - lastRefreshTime < REFRESH_COOLDOWN) {
+              console.log('Skipping refresh due to cooldown');
+              return;
+            }
+
             // Check and refresh session
             const { data: { session: currentSession } } = await supabase.auth.getSession();
             if (currentSession) {
+              console.log('Refreshing session on tab focus');
               const { data: { session: refreshedSession } } = await supabase.auth.refreshSession();
               if (refreshedSession) {
                 setSession(refreshedSession);
                 setUser(refreshedSession.user);
+                lastRefreshTime = now;
                 console.log('Session refreshed on tab focus');
               }
             }
@@ -64,8 +76,46 @@ export function SupabaseAuthProvider({
       }
     };
 
+    // Handle route changes
+    const handleRouteChange = async () => {
+      // Clear any pending timeout
+      if (routeChangeTimeout) {
+        clearTimeout(routeChangeTimeout);
+      }
+
+      // Add a small delay to prevent rapid re-authentication
+      routeChangeTimeout = setTimeout(async () => {
+        try {
+          // Check cooldown
+          const now = Date.now();
+          if (now - lastRefreshTime < REFRESH_COOLDOWN) {
+            console.log('Skipping refresh due to cooldown');
+            return;
+          }
+
+          // Check and refresh session
+          const { data: { session: currentSession } } = await supabase.auth.getSession();
+          if (currentSession) {
+            console.log('Checking session on route change');
+            const { data: { session: refreshedSession } } = await supabase.auth.refreshSession();
+            if (refreshedSession) {
+              setSession(refreshedSession);
+              setUser(refreshedSession.user);
+              lastRefreshTime = now;
+              console.log('Session refreshed on route change');
+            }
+          }
+        } catch (error) {
+          console.error('Failed to refresh session on route change:', error);
+        }
+      }, 100);
+    };
+
     // Add visibility change listener
     document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Add route change listener
+    window.addEventListener('popstate', handleRouteChange);
 
     // Initialize auth state
     const initAuth = async () => {
@@ -157,8 +207,12 @@ export function SupabaseAuthProvider({
       subscription.unsubscribe();
       clearInterval(sessionMonitor);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('popstate', handleRouteChange);
       if (visibilityChangeTimeout) {
         clearTimeout(visibilityChangeTimeout);
+      }
+      if (routeChangeTimeout) {
+        clearTimeout(routeChangeTimeout);
       }
     };
   }, []);

@@ -36,37 +36,59 @@ class SupabaseAuthMiddleware {
 
   private async validateAndRefreshToken(token: string) {
     try {
+      // First try to get user from token
       const { data: { user }, error: userError } = await this.supabase.auth.getUser(token);
       
       if (userError || !user) {
+        console.error('User validation error:', userError);
         throw new Error(userError?.message || 'Invalid user');
       }
 
-      // Check if token is nearing expiration (15 minutes)
-      const tokenData = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString());
-      const expiresAt = tokenData.exp * 1000;
-      const timeUntilExpiry = expiresAt - Date.now();
+      try {
+        // Parse token data
+        const tokenData = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString());
+        const expiresAt = tokenData.exp * 1000;
+        const timeUntilExpiry = expiresAt - Date.now();
 
-      if (timeUntilExpiry < 900000) { // 15 minutes
-        const { data: { session }, error: refreshError } = 
-          await this.supabase.auth.refreshSession({ refresh_token: tokenData.refresh_token });
-        
-        if (refreshError || !session) {
-          throw new Error(refreshError?.message || 'Failed to refresh token');
+        // If token is expired or close to expiring (5 minutes), try to refresh
+        if (timeUntilExpiry < 300000) {
+          console.log('Token needs refresh, attempting refresh...');
+          const { data: { session }, error: refreshError } = 
+            await this.supabase.auth.refreshSession({ refresh_token: tokenData.refresh_token });
+          
+          if (refreshError || !session) {
+            console.error('Token refresh error:', refreshError);
+            // Don't throw here, return current token if refresh fails
+            return {
+              user,
+              sessionId: user.id,
+              error: refreshError?.message
+            };
+          }
+
+          console.log('Token refreshed successfully');
+          return {
+            user,
+            newToken: session.access_token,
+            sessionId: session.user.id
+          };
         }
 
         return {
           user,
-          newToken: session.access_token,
-          sessionId: session.user.id
+          sessionId: user.id
+        };
+      } catch (parseError) {
+        console.error('Token parse error:', parseError);
+        // If we can't parse the token but have a valid user, continue
+        return {
+          user,
+          sessionId: user.id,
+          error: 'Token parse error'
         };
       }
-
-      return {
-        user,
-        sessionId: user.id
-      };
     } catch (error) {
+      console.error('Token validation error:', error);
       throw error;
     }
   }
@@ -109,14 +131,23 @@ class SupabaseAuthMiddleware {
           // If token was refreshed, send new token in response header
           if (validation.newToken) {
             res.setHeader('X-New-Token', validation.newToken);
+            console.log('New token sent in response header');
+          }
+
+          // If there was a non-fatal error during validation, send it in header
+          if (validation.error) {
+            res.setHeader('X-Auth-Warning', validation.error);
+            console.log('Auth warning sent in response header:', validation.error);
           }
 
           next();
         } catch (error) {
           console.error('Auth error:', error);
+          // Send more detailed error response
           return res.status(401).json({ 
             error: error instanceof Error ? error.message : 'Authentication failed',
-            code: 'AUTH_FAILED'
+            code: 'AUTH_FAILED',
+            details: error instanceof Error ? error.stack : undefined
           });
         }
       }

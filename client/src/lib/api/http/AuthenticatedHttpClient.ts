@@ -69,7 +69,7 @@ export class AuthenticatedHttpClient {
         try {
           const token = await this.getAuthToken();
           if (!token) {
-            // If no token, redirect to auth page
+            console.warn('No valid token found, redirecting to auth');
             window.location.href = '/auth';
             return Promise.reject(new Error('No valid session'));
           }
@@ -90,41 +90,72 @@ export class AuthenticatedHttpClient {
     // Response interceptor
     this.axiosInstance.interceptors.response.use(
       (response: AxiosResponse) => {
-        // Check for new token in response headers
-        const newToken = response.headers['x-new-token'];
-        if (newToken) {
-          // Update token in local storage
-          localStorage.setItem('supabase.auth.token', newToken);
+        try {
+          // Check for auth warnings
+          const authWarning = response.headers['x-auth-warning'];
+          if (authWarning) {
+            console.warn('Auth warning from server:', authWarning);
+          }
+
+          // Check for new token
+          const newToken = response.headers['x-new-token'];
+          if (newToken) {
+            console.log('Received new token from server');
+            // Update token in Supabase auth store
+            supabase.auth.setSession({
+              access_token: newToken,
+              refresh_token: '', // Server doesn't send refresh token
+            }).catch(error => {
+              console.error('Failed to update session:', error);
+            });
+          }
+          return response;
+        } catch (error) {
+          console.error('Response interceptor error:', error);
+          return response; // Continue with response even if token handling fails
         }
-        return response;
       },
       async (error: AxiosError) => {
         const originalRequest = error.config as RetryConfig | undefined;
         
         if (originalRequest && error.response?.status === 401 && !originalRequest._retry) {
           originalRequest._retry = true;
-
-          // Ensure only one refresh attempt at a time
-          if (!this.refreshPromise) {
-            this.refreshPromise = this.getAuthToken();
-          }
+          console.log('Attempting to recover from 401 error');
 
           try {
+            // Ensure only one refresh attempt at a time
+            if (!this.refreshPromise) {
+              this.refreshPromise = this.getAuthToken();
+            }
+
             const newToken = await this.refreshPromise;
             if (newToken && originalRequest.headers) {
+              console.log('Got new token, retrying request');
               originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
               return this.axiosInstance(originalRequest);
+            } else {
+              console.warn('No new token available, redirecting to auth');
+              window.location.href = '/auth';
             }
+          } catch (refreshError) {
+            console.error('Token refresh failed:', refreshError);
+            window.location.href = '/auth';
           } finally {
             this.refreshPromise = null;
           }
         }
 
         // Handle other errors
-        const errorResponse = {
+        const errorResponse: {
+          status?: number;
+          data?: any;
+          message: string;
+          details?: string;
+        } = {
           status: error.response?.status,
           data: error.response?.data,
           message: error.message,
+          details: (error.response?.data as { details?: string })?.details,
         };
 
         return Promise.reject(errorResponse);
