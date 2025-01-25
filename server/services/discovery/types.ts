@@ -67,7 +67,9 @@ export interface User {
     avatarUrl: string | null;
   } | null;
   followerCount: number;
-  score: number;
+  voteCount: number;
+  userVote: 'upvote' | 'downvote' | null;
+  score?: number;
 }
 
 export interface MappedUser {
@@ -78,6 +80,8 @@ export interface MappedUser {
   avatarUrl: string | null;
   isFollowing: boolean;
   followerCount: number;
+  voteCount: number;
+  userVote: 'upvote' | 'downvote' | null;
   stickers: Array<{
     id: string;
     prompt: string;
@@ -102,6 +106,8 @@ export interface UserQueryResult {
   recentFollowers?: number;
   totalLikes?: number;
   weeklyPosts?: number;
+  voteCount: number;
+  userVote: 'upvote' | 'downvote' | null;
 }
 
 export interface StickerQueryResult {

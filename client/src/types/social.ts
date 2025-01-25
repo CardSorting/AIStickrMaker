@@ -1,13 +1,24 @@
 export interface Profile {
   id: string;
   userId: string;
+  username: string;
   bio: string | null;
   avatarUrl: string | null;
   displayName: string | null;
-  username: string;
+  isFollowing: boolean;
   followerCount: number;
   followingCount: number;
-  isFollowing: boolean;
+  voteCount: number;
+  userVote: 'upvote' | 'downvote' | null;
+  stickers: SocialSticker[];
+}
+
+export type VoteType = 'upvote' | 'downvote';
+
+export interface VoteResponse {
+  success: boolean;
+  voteCount: number;
+  userVote: VoteType | null;
 }
 
 export interface SocialSticker {

@@ -17,6 +17,10 @@ export default function DiscoverPage() {
     fetchNextPage,
     followUser,
     unfollowUser,
+    voteProfile,
+    removeVote,
+    isVoting,
+    isRemovingVote,
   } = useDiscoverUsers();
 
   // Show loading state while auth is initializing
@@ -75,7 +79,11 @@ export default function DiscoverPage() {
             stickers={profile.stickers}
             onFollow={followUser}
             onUnfollow={unfollowUser}
+            onVote={(profileId, voteType) => voteProfile({ profileId, voteType })}
+            onRemoveVote={removeVote}
             isFollowing={profile.isFollowing}
+            isVoting={isVoting}
+            isRemovingVote={isRemovingVote}
           />
         ))}
       </div>

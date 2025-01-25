@@ -1,5 +1,5 @@
 import { db } from "@db";
-import { users, follows, stickers, profiles, likes } from "@db/schema";
+import { users, follows, stickers, profiles, likes, profileVotes } from "@db/schema";
 import { desc, eq, and, sql, gt } from "drizzle-orm";
 import { IUserRepository, UserQueryParams } from "./IUserRepository";
 import { UserQueryResult, FollowerDataResult, DrizzleTransaction, StickerQueryResult } from "../types";
@@ -41,6 +41,32 @@ export class DrizzleUserRepository implements IUserRepository {
       .groupBy(stickers.userId)
       .as('sticker_likes');
 
+    // Add vote counts subquery
+    const votesSubquery = this.tx
+      .select({
+        profileId: profileVotes.profileId,
+        voteCount: sql<number>`
+          SUM(CASE 
+            WHEN vote_type = 'upvote' THEN 1 
+            WHEN vote_type = 'downvote' THEN -1 
+            ELSE 0 
+          END)::int
+        `.as('vote_count'),
+      })
+      .from(profileVotes)
+      .groupBy(profileVotes.profileId)
+      .as('vote_counts');
+
+    // Add user vote subquery
+    const userVoteSubquery = this.tx
+      .select({
+        profileId: profileVotes.profileId,
+        voteType: profileVotes.voteType,
+      })
+      .from(profileVotes)
+      .where(eq(profileVotes.voterId, params.currentUserId))
+      .as('user_votes');
+
     const query = this.tx
       .select({
         id: users.id,
@@ -55,12 +81,16 @@ export class DrizzleUserRepository implements IUserRepository {
         recentFollowers: sql<number>`COALESCE(follower_counts.recent_followers, 0)`.as('recent_followers'),
         weeklyPosts: sql<number>`COALESCE(weekly_posts.weekly_post_count, 0)`,
         totalLikes: sql<number>`COALESCE(sticker_likes.like_count, 0)`,
+        voteCount: sql<number>`COALESCE(vote_counts.vote_count, 0)`,
+        userVote: sql<string>`COALESCE(user_votes.vote_type, NULL)`,
       })
       .from(users)
       .leftJoin(followerSubquery, eq(users.id, followerSubquery.userId))
       .leftJoin(profiles, eq(users.id, profiles.userId))
       .leftJoin(weeklyPostsSubquery, eq(users.id, weeklyPostsSubquery.userId))
       .leftJoin(likesSubquery, eq(users.id, likesSubquery.userId))
+      .leftJoin(votesSubquery, eq(profiles.id, votesSubquery.profileId))
+      .leftJoin(userVoteSubquery, eq(profiles.id, userVoteSubquery.profileId))
       .groupBy(
         users.id,
         users.username,
@@ -71,7 +101,9 @@ export class DrizzleUserRepository implements IUserRepository {
         sql<Date>`COALESCE(follower_counts.earliest_follow, NOW())`,
         sql<number>`COALESCE(follower_counts.recent_followers, 0)`,
         sql<number>`weekly_posts.weekly_post_count`,
-        sql<number>`sticker_likes.like_count`
+        sql<number>`sticker_likes.like_count`,
+        sql<number>`vote_counts.vote_count`,
+        sql<string>`user_votes.vote_type`
       );
 
     // Apply limit if provided

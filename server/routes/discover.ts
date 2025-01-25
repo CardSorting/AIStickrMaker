@@ -2,14 +2,11 @@ import { Router } from "express";
 import { requireAuth, type AuthRequest } from "../middleware/auth";
 import { getUserUUID } from "../utils/auth";
 import { DiscoveryService } from "../services/discovery/DiscoveryService";
-import { ScoringStrategyFactory, StrategyType } from "../services/discovery/strategies/ScoringStrategyFactory";
 
 const router = Router();
 
-// Initialize the discovery service with the default strategy
-const discoveryService = new DiscoveryService(
-  ScoringStrategyFactory.getDefaultStrategy()
-);
+// Initialize the discovery service
+const discoveryService = new DiscoveryService(12); // Default limit of 12 users
 
 // Get users for discovery with pagination
 router.get("/", ...requireAuth, async (req: AuthRequest, res) => {
@@ -22,7 +19,6 @@ router.get("/", ...requireAuth, async (req: AuthRequest, res) => {
 
     const cursor = req.query.cursor as string | undefined;
     const limit = 12;
-    const strategyType = req.query.strategy as StrategyType | undefined;
 
     if (!req.auth?.userId) {
       console.error("No auth userId found in request");
@@ -32,16 +28,8 @@ router.get("/", ...requireAuth, async (req: AuthRequest, res) => {
     const currentUserUUID = await getUserUUID(req.auth.userId);
     console.log("Current user UUID:", currentUserUUID);
 
-    // Create a new service instance with the requested strategy if specified
-    const service = strategyType ? 
-      new DiscoveryService(ScoringStrategyFactory.createStrategy(strategyType)) :
-      discoveryService;
-
-    const result = await service.getUsers(currentUserUUID, cursor, limit);
-    res.json({
-      ...result,
-      availableStrategies: ScoringStrategyFactory.getAvailableStrategies()
-    });
+    const result = await discoveryService.getUsers(currentUserUUID, cursor, limit);
+    res.json(result);
   } catch (error) {
     console.error("Discover users error:", {
       error: error instanceof Error ? error.message : String(error),
@@ -53,14 +41,6 @@ router.get("/", ...requireAuth, async (req: AuthRequest, res) => {
       type: "discover_error"
     });
   }
-});
-
-// Get available scoring strategies
-router.get("/strategies", ...requireAuth, (req: AuthRequest, res) => {
-  res.json({
-    strategies: ScoringStrategyFactory.getAvailableStrategies(),
-    default: "rotating-follower"
-  });
 });
 
 export default router;

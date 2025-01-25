@@ -60,6 +60,27 @@ export function useDiscoverUsers() {
     },
   });
 
+  // Vote mutation
+  const voteMutation = useMutation({
+    mutationFn: ({ profileId, voteType }: { profileId: string; voteType: 'upvote' | 'downvote' }) => 
+      api.voteProfile(profileId, voteType),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["/api/users/discover"],
+      });
+    },
+  });
+
+  // Remove vote mutation
+  const removeVoteMutation = useMutation({
+    mutationFn: (profileId: string) => api.removeVote(profileId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["/api/users/discover"],
+      });
+    },
+  });
+
   return {
     users: data?.pages.flatMap((page: DiscoverUsersResponse) => page.users) || [],
     isLoading,
@@ -69,7 +90,11 @@ export function useDiscoverUsers() {
     fetchNextPage,
     followUser: followMutation.mutate,
     unfollowUser: unfollowMutation.mutate,
+    voteProfile: voteMutation.mutate,
+    removeVote: removeVoteMutation.mutate,
     isFollowing: followMutation.isPending,
     isUnfollowing: unfollowMutation.isPending,
+    isVoting: voteMutation.isPending,
+    isRemovingVote: removeVoteMutation.isPending,
   };
 }

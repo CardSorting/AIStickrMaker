@@ -208,6 +208,67 @@ export function useSocial(profileUserId?: string) {
     },
   });
 
+  // Vote mutation with optimistic update
+  const voteMutation = useMutation({
+    mutationFn: ({ profileId, voteType }: { profileId: string; voteType: 'upvote' | 'downvote' }) => 
+      api.voteProfile(profileId, voteType),
+    onMutate: async ({ profileId, voteType }) => {
+      await queryClient.cancelQueries({ queryKey: [`/api/profile/${profileId}`] });
+      await queryClient.cancelQueries({ queryKey: ["/api/users/discover"] });
+
+      const previousProfile = queryClient.getQueryData<Profile>([`/api/profile/${profileId}`]);
+
+      if (previousProfile) {
+        queryClient.setQueryData<Profile>([`/api/profile/${profileId}`], {
+          ...previousProfile,
+          voteCount: previousProfile.voteCount + (voteType === 'upvote' ? 1 : -1),
+          userVote: voteType
+        });
+      }
+
+      return { previousProfile };
+    },
+    onError: (_, __, context) => {
+      if (context?.previousProfile) {
+        queryClient.setQueryData([`/api/profile/${context.previousProfile.id}`], context.previousProfile);
+      }
+    },
+    onSettled: (_, __, { profileId }) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/profile/${profileId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users/discover"] });
+    },
+  });
+
+  // Remove vote mutation with optimistic update
+  const removeVoteMutation = useMutation({
+    mutationFn: (profileId: string) => api.removeVote(profileId),
+    onMutate: async (profileId) => {
+      await queryClient.cancelQueries({ queryKey: [`/api/profile/${profileId}`] });
+      await queryClient.cancelQueries({ queryKey: ["/api/users/discover"] });
+
+      const previousProfile = queryClient.getQueryData<Profile>([`/api/profile/${profileId}`]);
+
+      if (previousProfile) {
+        queryClient.setQueryData<Profile>([`/api/profile/${profileId}`], {
+          ...previousProfile,
+          voteCount: previousProfile.voteCount + (previousProfile.userVote === 'upvote' ? -1 : 1),
+          userVote: null
+        });
+      }
+
+      return { previousProfile };
+    },
+    onError: (_, __, context) => {
+      if (context?.previousProfile) {
+        queryClient.setQueryData([`/api/profile/${context.previousProfile.id}`], context.previousProfile);
+      }
+    },
+    onSettled: (_, __, profileId) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/profile/${profileId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users/discover"] });
+    },
+  });
+
   return {
     profile,
     stickers: userStickers?.stickers || [],
@@ -225,5 +286,9 @@ export function useSocial(profileUserId?: string) {
     isLiking: likeMutation.isPending,
     unlikeSticker: unlikeMutation.mutate,
     isUnliking: unlikeMutation.isPending,
+    voteProfile: voteMutation.mutate,
+    isVoting: voteMutation.isPending,
+    removeVote: removeVoteMutation.mutate,
+    isRemovingVote: removeVoteMutation.isPending,
   };
 }

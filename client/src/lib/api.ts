@@ -119,6 +119,24 @@ export async function discoverUsers(cursor?: string, token?: string) {
   return response.json();
 }
 
+export async function voteProfile(profileId: string, voteType: 'upvote' | 'downvote', token?: string) {
+  const response = await fetchWithAuth(`/api/social/profiles/${profileId}/vote`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ voteType }),
+  }, { token });
+  return response.json();
+}
+
+export async function removeVote(profileId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/social/profiles/${profileId}/vote`, {
+    method: "DELETE",
+  }, { token });
+  return response.json();
+}
+
 // Hook for components to use the API with auth
 export function useApi() {
   const { getToken } = useAuth();
@@ -219,6 +237,22 @@ export function useApi() {
         throw new Error('Authentication required');
       }
       return discoverUsers(cursor, token);
+    },
+    voteProfile: async (profileId: string, voteType: 'upvote' | 'downvote') => {
+      const token = await getToken();
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
+      return voteProfile(profileId, voteType, token);
+    },
+    removeVote: async (profileId: string) => {
+      const token = await getToken();
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
+      return removeVote(profileId, token);
     },
   };
 }

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, customType, uuid, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, customType, uuid, boolean, integer, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -112,6 +112,28 @@ export const likesRelations = relations(likes, ({ one }) => ({
   }),
 }));
 
+// Profile votes table to track user votes on profiles
+export const profileVotes = pgTable("profile_votes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  voterId: uuid("voter_id").notNull().references(() => users.id),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  voteType: text("vote_type").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  voterProfileUnique: unique().on(table.voterId, table.profileId),
+}));
+
+export const profileVotesRelations = relations(profileVotes, ({ one }) => ({
+  voter: one(users, {
+    fields: [profileVotes.voterId],
+    references: [users.id],
+  }),
+  profile: one(profiles, {
+    fields: [profileVotes.profileId],
+    references: [profiles.id],
+  }),
+}));
+
 // Schema validation
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -135,3 +157,5 @@ export type InsertLike = typeof likes.$inferInsert;
 export type SelectLike = typeof likes.$inferSelect;
 export type InsertFollow = typeof follows.$inferInsert;
 export type SelectFollow = typeof follows.$inferSelect;
+export type InsertProfileVote = typeof profileVotes.$inferInsert;
+export type SelectProfileVote = typeof profileVotes.$inferSelect;
