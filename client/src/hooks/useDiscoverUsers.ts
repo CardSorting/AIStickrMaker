@@ -1,10 +1,14 @@
 import { useApi } from "@/lib/api";
-import { Profile } from "@/types/social";
+import { Profile, SocialSticker } from "@/types/social";
 import { useInfiniteQuery, useMutation, useQueryClient, InfiniteData } from "@tanstack/react-query";
 import { useAuth } from "@clerk/clerk-react";
 
+interface DiscoverUser extends Profile {
+  stickers: SocialSticker[];
+}
+
 interface DiscoverUsersResponse {
-  users: Profile[];
+  users: DiscoverUser[];
   nextCursor?: string;
 }
 

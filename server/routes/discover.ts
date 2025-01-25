@@ -88,7 +88,7 @@ router.get("/", ...requireAuth, async (req: AuthRequest, res) => {
             }
           },
           stickers: {
-            limit: 4,
+            limit: 1, // Only get the latest sticker for preview
             orderBy: [desc(stickers.createdAt)],
             columns: {
               id: true,

@@ -72,6 +72,7 @@ export default function DiscoverPage() {
           <UserCard
             key={profile.id}
             profile={profile}
+            stickers={profile.stickers}
             onFollow={followUser}
             onUnfollow={unfollowUser}
             isFollowing={profile.isFollowing}
