@@ -16,8 +16,10 @@ export class AuthenticatedHttpClient {
   private static instance: AuthenticatedHttpClient;
   private axiosInstance: AxiosInstance;
   private refreshPromise: Promise<string | null> | null = null;
+  private tokenGetter: () => Promise<string | null>;
 
-  private constructor() {
+  private constructor(tokenGetter: () => Promise<string | null>) {
+    this.tokenGetter = tokenGetter;
     this.axiosInstance = axios.create({
       baseURL: import.meta.env.VITE_API_URL,
       timeout: 30000,
@@ -29,16 +31,15 @@ export class AuthenticatedHttpClient {
     this.setupInterceptors();
   }
 
-  static getInstance(): AuthenticatedHttpClient {
+  static getInstance(tokenGetter: () => Promise<string | null>): AuthenticatedHttpClient {
     if (!AuthenticatedHttpClient.instance) {
-      AuthenticatedHttpClient.instance = new AuthenticatedHttpClient();
+      AuthenticatedHttpClient.instance = new AuthenticatedHttpClient(tokenGetter);
     }
     return AuthenticatedHttpClient.instance;
   }
 
   private async getAuthToken(): Promise<string | null> {
-    const { getToken } = useAuth();
-    return getToken();
+    return this.tokenGetter();
   }
 
   private setupInterceptors(): void {
@@ -129,5 +130,8 @@ export class AuthenticatedHttpClient {
   }
 }
 
-// Export singleton instance
-export const authenticatedHttpClient = AuthenticatedHttpClient.getInstance();
+// Create a hook to get the authenticated client
+export function useAuthenticatedHttpClient() {
+  const { getToken } = useAuth();
+  return AuthenticatedHttpClient.getInstance(getToken);
+}

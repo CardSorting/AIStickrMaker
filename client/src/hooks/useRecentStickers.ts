@@ -1,9 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { CuratedSticker } from "@/types/categorization";
 import { useApi } from "@/lib/api";
+import { useAuth } from "@/providers/SupabaseAuthProvider";
 
 export function useRecentStickers() {
   const api = useApi();
+  const { isLoading: isAuthLoading, session } = useAuth();
   const [stickers, setStickers] = useState<CuratedSticker[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function useRecentStickers() {
       loadingRef.current = true;
       setIsLoading(true);
       setError(null);
-      const response = await api.getRecentStickers();
+      const response = await api.getRecentStickers() as { stickers: CuratedSticker[] };
       setStickers(response.stickers);
       return response; // Return for promise chaining
     } catch (err) {
@@ -53,15 +55,17 @@ export function useRecentStickers() {
     });
   }, [loadStickers]);
 
-  // Load stickers on mount only
+  // Load stickers when auth is ready and we have a session
   useEffect(() => {
-    loadStickers().catch(console.error); // Handle initial load error silently
+    if (!isAuthLoading && session) {
+      loadStickers().catch(console.error); // Handle initial load error silently
+    }
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, []); // Empty dependency array to run only on mount
+  }, [isAuthLoading, session]); // Reload when auth state changes
 
   return {
     stickers,
