@@ -1,4 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
+
+export interface AuthRequest extends Request {
+  auth?: {
+    userId: string;
+    sessionId?: string;
+    isAuthenticated: boolean;
+  };
+}
 import { createAuthModule } from '../modules/AuthModule';
 
 const authModule = createAuthModule();

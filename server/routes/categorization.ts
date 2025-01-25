@@ -12,7 +12,7 @@ import {
 const router = Router();
 
 // Get all categories
-router.get("/categories", ...requireAuth, async (_req: AuthRequest, res: Response) => {
+router.get("/categories", requireAuth(), async (_req: AuthRequest, res: Response) => {
   try {
     const categories = await categoryService.getAllCategories();
     res.json(categories);
@@ -22,7 +22,7 @@ router.get("/categories", ...requireAuth, async (_req: AuthRequest, res: Respons
 });
 
 // Get trending tags
-router.get("/tags/trending", ...requireAuth, async (_req: AuthRequest, res: Response) => {
+router.get("/tags/trending", requireAuth(), async (_req: AuthRequest, res: Response) => {
   try {
     const tags = await tagService.getTrendingTags();
     res.json(tags);
@@ -32,7 +32,7 @@ router.get("/tags/trending", ...requireAuth, async (_req: AuthRequest, res: Resp
 });
 
 // Search tags
-router.get("/tags/search", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/tags/search", requireAuth(), async (req: AuthRequest, res: Response) => {
   const query = req.query.query as string;
   if (!query) {
     return res.status(400).json({ error: "Search query is required" });
@@ -47,7 +47,7 @@ router.get("/tags/search", ...requireAuth, async (req: AuthRequest, res: Respons
 });
 
 // Add categories to sticker
-router.post("/stickers/:id/categories", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/stickers/:id/categories", requireAuth(), async (req: AuthRequest, res: Response) => {
   const { id: stickerId } = req.params;
   const { categoryIds } = req.body;
   const { userId } = req.auth!;
@@ -66,7 +66,7 @@ router.post("/stickers/:id/categories", ...requireAuth, async (req: AuthRequest,
 });
 
 // Add tags to sticker
-router.post("/stickers/:id/tags", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/stickers/:id/tags", requireAuth(), async (req: AuthRequest, res: Response) => {
   const { id: stickerId } = req.params;
   const { tagNames } = req.body;
   const { userId } = req.auth!;
@@ -85,7 +85,7 @@ router.post("/stickers/:id/tags", ...requireAuth, async (req: AuthRequest, res: 
 });
 
 // Toggle sticker publish status
-router.post("/stickers/:id/publish", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/stickers/:id/publish", requireAuth(), async (req: AuthRequest, res: Response) => {
   const { id: stickerId } = req.params;
   const { userId } = req.auth!;
 
@@ -99,7 +99,7 @@ router.post("/stickers/:id/publish", ...requireAuth, async (req: AuthRequest, re
 });
 
 // Get curated sticker details
-router.get("/stickers/:id/curated", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/stickers/:id/curated", requireAuth(), async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
 
   try {
@@ -112,7 +112,7 @@ router.get("/stickers/:id/curated", ...requireAuth, async (req: AuthRequest, res
 });
 
 // Get filtered feed
-router.get("/stickers/feed", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/stickers/feed", requireAuth(), async (req: AuthRequest, res: Response) => {
   const filters: FeedFilters = {
     categories: req.query.categories ? (req.query.categories as string).split(",") : undefined,
     tags: req.query.tags ? (req.query.tags as string).split(",") : undefined,
@@ -128,7 +128,7 @@ router.get("/stickers/feed", ...requireAuth, async (req: AuthRequest, res: Respo
 });
 
 // Get user's feed
-router.get("/stickers/user/:userId/feed", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/stickers/user/:userId/feed", requireAuth(), async (req: AuthRequest, res: Response) => {
   const { userId } = req.params;
   const filters: FeedFilters = {
     categories: req.query.categories ? (req.query.categories as string).split(",") : undefined,

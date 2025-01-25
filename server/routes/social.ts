@@ -1,16 +1,7 @@
 import { Router } from "express";
 import { db } from "@db";
 import { profiles, follows, likes, users } from "@db/schema";
-import { requireAuth } from "../middleware/auth";
-import type { Request } from "express";
-
-interface AuthRequest extends Request {
-  auth?: {
-    userId: string;
-    sessionId?: string;
-    isAuthenticated: boolean;
-  };
-}
+import { requireAuth, type AuthRequest } from "../middleware/auth";
 import { Response } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { stickers } from "@db/schema";

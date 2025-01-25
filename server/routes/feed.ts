@@ -9,7 +9,7 @@ import { desc } from "drizzle-orm";
 const router = Router();
 
 // Get recent stickers feed
-router.get("/recent", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/recent", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const userUUID = await getUserUUID(req.auth!.userId);
     
@@ -52,7 +52,7 @@ router.get("/recent", ...requireAuth, async (req: AuthRequest, res: Response) =>
 });
 
 // Get user's sticker feed
-router.get("/user/:userId", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/user/:userId", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const targetUserUUID = req.params.userId.startsWith('user_') 
       ? await getUserUUID(req.params.userId)

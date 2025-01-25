@@ -20,7 +20,7 @@ const upload = multer({
 const router = Router();
 
 // Upload image and generate sticker
-router.post("/upload", ...requireAuth, upload.single('image'), async (req: AuthRequest, res: Response) => {
+router.post("/upload", requireAuth(), upload.single('image'), async (req: AuthRequest, res: Response) => {
   try {
     if (!req.file) {
       return res.status(400).send("No image file uploaded");
@@ -63,7 +63,7 @@ router.post("/upload", ...requireAuth, upload.single('image'), async (req: AuthR
 });
 
 // Generate sticker from prompt
-router.post("/generate", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.post("/generate", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const { prompt } = req.body;
 
@@ -109,7 +109,7 @@ router.post("/generate", ...requireAuth, async (req: AuthRequest, res: Response)
 });
 
 // Get job status
-router.get("/job/:jobId", ...requireAuth, async (req: AuthRequest, res: Response) => {
+router.get("/job/:jobId", requireAuth(), async (req: AuthRequest, res: Response) => {
   try {
     const { jobId } = req.params;
     
