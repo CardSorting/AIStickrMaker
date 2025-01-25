@@ -1,5 +1,5 @@
 import { createClerkClient } from '@clerk/backend';
-import { ITokenManager, TokenValidationResult } from '../../types/auth';
+import { ITokenManager, TokenValidationResult } from '../../../types/auth';
 import { verifyToken } from '@clerk/backend';
 
 export class ClerkTokenManager implements ITokenManager {
