@@ -74,7 +74,7 @@ export function useDiscoverUsers() {
           pages: previousData.pages.map(page => ({
             ...page,
             users: page.users.map(user => {
-              if (user.userId === profileId) {
+              if (user.id === profileId) {
                 const oldVoteCount = user.voteCount || 0;
                 const oldVoteType = user.userVote;
                 let newVoteCount = oldVoteCount;
@@ -124,7 +124,7 @@ export function useDiscoverUsers() {
           pages: previousData.pages.map(page => ({
             ...page,
             users: page.users.map(user => {
-              if (user.userId === profileId) {
+              if (user.id === profileId) {
                 const oldVoteCount = user.voteCount || 0;
                 const oldVoteType = user.userVote;
                 let newVoteCount = oldVoteCount;

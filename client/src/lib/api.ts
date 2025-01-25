@@ -138,7 +138,7 @@ export async function discoverUsers(cursor?: string, token?: string) {
 }
 
 export async function getComments(profileId: string) {
-  const response = await fetch(`/api/comments/profiles/${profileId}/comments`);
+  const response = await fetchWithAuth(`/api/comments/profiles/${profileId}/comments`);
   if (!response.ok) {
     throw new Error('Failed to fetch comments');
   }
@@ -146,7 +146,7 @@ export async function getComments(profileId: string) {
 }
 
 export async function createComment(profileId: string, content: string, parentId?: string) {
-  const response = await fetch(`/api/comments/profiles/${profileId}/comments`, {
+  const response = await fetchWithAuth(`/api/comments/profiles/${profileId}/comments`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

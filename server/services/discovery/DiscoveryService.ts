@@ -84,13 +84,12 @@ export class DiscoveryService implements IDiscoveryService {
     );
 
     return users.map((user, index) => ({
-      id: user.id,
-      userId: user.id,
+      id: user.profile?.id || user.id, // Use profile ID as primary ID
+      userId: user.id, // Keep user ID separate
       username: user.username,
       bio: user.profile?.bio || null,
       avatarUrl: user.profile?.avatarUrl || null,
       displayName: user.profile?.displayName || null,
-      profileId: user.profile?.id || user.id,
       isFollowing: followingStatus[index],
       followerCount: user.followerCount,
       voteCount: user.voteCount || 0,

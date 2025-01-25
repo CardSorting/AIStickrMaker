@@ -12,8 +12,8 @@ interface UserCardProps {
   stickers?: SocialSticker[];
   onFollow: (userId: string) => void;
   onUnfollow: (userId: string) => void;
-  onVote: (profileId: string, voteType: VoteType) => void;
-  onRemoveVote: (profileId: string) => void;
+  onVote: (userId: string, voteType: VoteType) => void;
+  onRemoveVote: (userId: string) => void;
   isFollowing?: boolean;
   isVoting?: boolean;
   isRemovingVote?: boolean;
@@ -35,9 +35,7 @@ export function UserCard({
     comments,
     isLoading,
     addComment,
-    updateComment,
-    deleteComment,
-    currentUserId
+    error
   } = useComments({ profileId: profile.id });
 
   const latestSticker = stickers[0];
@@ -54,8 +52,8 @@ export function UserCard({
               e.preventDefault();
               e.stopPropagation();
               profile.userVote === 'upvote' 
-                ? onRemoveVote(profile.userId)
-                : onVote(profile.userId, 'upvote');
+                ? onRemoveVote(profile.id)
+                : onVote(profile.id, 'upvote');
             }}
             disabled={isVoting || isRemovingVote}
           >
@@ -69,8 +67,8 @@ export function UserCard({
               e.preventDefault();
               e.stopPropagation();
               profile.userVote === 'downvote'
-                ? onRemoveVote(profile.userId)
-                : onVote(profile.userId, 'downvote');
+                ? onRemoveVote(profile.id)
+                : onVote(profile.id, 'downvote');
             }}
             disabled={isVoting || isRemovingVote}
           >
@@ -132,9 +130,6 @@ export function UserCard({
                 profileId={profile.id}
                 comments={comments}
                 onAddComment={addComment}
-                onUpdateComment={updateComment}
-                onDeleteComment={deleteComment}
-                currentUserId={currentUserId || ""}
                 isLoading={isLoading}
               />
             </div>
