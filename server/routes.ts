@@ -33,7 +33,7 @@ async function getUserUUID(clerkId: string): Promise<string> {
 }
 import multer from "multer";
 import { Buffer } from "buffer";
-import { requireAuth, type AuthRequest } from "./middleware/auth";
+import { requireAuth, optionalAuth, type AuthRequest } from "./middleware/auth";
 
 // Configure multer for memory storage
 const upload = multer({ 
@@ -243,7 +243,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.get("/api/profile/:userId", ...requireAuth, async (req: AuthRequest, res) => {
+  app.get("/api/profile/:userId", optionalAuth, async (req: AuthRequest, res) => {
     try {
       // Check if the userId is a Clerk ID (starts with "user_") or UUID
       const isClerkId = req.params.userId.startsWith('user_');
@@ -267,8 +267,9 @@ export function registerRoutes(app: Express): Server {
       }
       console.log(`Target User UUID: ${targetUserUUID}`);
       
-      const currentUserUUID = await getUserUUID(req.auth!.userId);
-      console.log(`Current User UUID: ${currentUserUUID}`);
+      // Get current user UUID if authenticated
+      const currentUserUUID = req.auth?.userId ? await getUserUUID(req.auth.userId) : undefined;
+      console.log(`Current User UUID: ${currentUserUUID || 'unauthenticated'}`);
 
       // Get user profile with stats
       const userProfile = await db.transaction(async (tx) => {
@@ -350,8 +351,8 @@ export function registerRoutes(app: Express): Server {
           .where(eq(follows.followerId, targetUserUUID))
           .then(res => res[0].count);
 
-        // Check if current user follows this profile
-        const isFollowing = await tx
+        // Check if current user follows this profile (if authenticated)
+        const isFollowing = currentUserUUID ? await tx
           .select()
           .from(follows)
           .where(
@@ -360,7 +361,7 @@ export function registerRoutes(app: Express): Server {
               eq(follows.followingId, targetUserUUID)
             )
           )
-          .then(res => res.length > 0);
+          .then(res => res.length > 0) : false;
 
         // Get recent stickers
         const recentStickers = await tx.query.stickers.findMany({
@@ -395,7 +396,7 @@ export function registerRoutes(app: Express): Server {
             ...sticker,
             url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined,
             likeCount: sticker.likes.length,
-            isLiked: sticker.likes.some(like => like.userId === currentUserUUID)
+            isLiked: currentUserUUID ? sticker.likes.some(like => like.userId === currentUserUUID) : false
           }))
         };
       });

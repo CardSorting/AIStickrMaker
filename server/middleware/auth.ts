@@ -97,5 +97,38 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
   }
 };
 
+// Optional auth middleware that doesn't require authentication but provides auth info if available
+export const optionalAuth = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const sessionToken = req.header('Authorization')?.split(' ')[1];
+    
+    if (!sessionToken) {
+      next();
+      return;
+    }
+
+    try {
+      const verifiedToken = await verifyToken(sessionToken, {
+        secretKey: process.env.CLERK_SECRET_KEY!,
+      });
+
+      if (verifiedToken.sub) {
+        req.auth = {
+          userId: verifiedToken.sub,
+          sessionId: verifiedToken.sid as string
+        };
+      }
+    } catch (error) {
+      // If token verification fails, continue without auth
+      console.warn('Token verification failed in optionalAuth:', error);
+    }
+    
+    next();
+  } catch (error) {
+    console.error('Error in optionalAuth middleware:', error);
+    next();
+  }
+};
+
 // Combine Clerk auth validation and user existence check
 export const requireAuth = [validateAuth, ensureUserExists] as const;
