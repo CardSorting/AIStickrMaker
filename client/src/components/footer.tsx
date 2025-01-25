@@ -38,14 +38,6 @@ export function Footer() {
                     Content Policy
                   </a>
                 </li>
-                <li>
-                  <a href="https://openai.com/blog/dall-e-3-is-now-available-in-chatgpt-plus-and-enterprise"
-                     className="text-muted-foreground hover:text-foreground transition-colors"
-                     target="_blank"
-                     rel="noopener noreferrer">
-                    About DALL-E 3
-                  </a>
-                </li>
               </ul>
             </div>
           </div>
