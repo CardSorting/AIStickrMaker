@@ -11,7 +11,7 @@ export default defineConfig({
   plugins: [react(), runtimeErrorOverlay(), themePlugin()],
   resolve: {
     alias: {
-      "@db": path.resolve(__dirname, "db"),
+      "@db": path.resolve(__dirname, "server"),
       "@": path.resolve(__dirname, "client", "src"),
     },
   },

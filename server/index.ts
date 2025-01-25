@@ -16,6 +16,11 @@ if (process.env.NODE_ENV !== 'production') {
   console.log('Production environment using Railway variables');
 }
 
+// Validate DATABASE_URL is present
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL environment variable is required');
+}
+
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
