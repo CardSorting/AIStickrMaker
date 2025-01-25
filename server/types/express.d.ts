@@ -6,6 +6,7 @@ declare global {
       auth?: {
         userId: string;
         sessionId: string;
+        isAuthenticated: boolean;
       };
     }
   }

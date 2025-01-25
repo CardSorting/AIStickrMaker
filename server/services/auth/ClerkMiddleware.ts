@@ -29,7 +29,13 @@ export class ClerkMiddleware implements IClerkMiddleware {
           return;
         }
 
-        const session = await clerkClient.sessions.verifySession(token, token);
+        const sessionId = req.cookies?.__session;
+        if (!sessionId) {
+          res.status(401).json({ error: 'No session cookie' });
+          return;
+        }
+        
+        const session = await clerkClient.sessions.verifySession(sessionId, token);
         if (!session) {
           res.status(401).json({ error: 'Invalid session' });
           return;
@@ -38,6 +44,7 @@ export class ClerkMiddleware implements IClerkMiddleware {
         // Add session data to request
         req.auth = {
           userId: session.userId,
+          sessionId: session.id,
           isAuthenticated: true
         };
 

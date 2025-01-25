@@ -17,6 +17,7 @@ export interface AuthRequest extends Request {
   auth?: {
     userId: string;
     sessionId: string;
+    isAuthenticated: boolean;
   };
 }
 
@@ -43,7 +44,8 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
 
     req.auth = {
       userId: validationResult.userId,
-      sessionId: validationResult.sessionId
+      sessionId: validationResult.sessionId,
+      isAuthenticated: true
     };
 
     next();
