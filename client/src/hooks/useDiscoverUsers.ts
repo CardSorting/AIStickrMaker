@@ -1,6 +1,7 @@
 import { useApi } from "@/lib/api";
 import { Profile } from "@/types/social";
 import { useInfiniteQuery, useMutation, useQueryClient, InfiniteData } from "@tanstack/react-query";
+import { useAuth } from "@clerk/clerk-react";
 
 interface DiscoverUsersResponse {
   users: Profile[];
@@ -10,6 +11,7 @@ interface DiscoverUsersResponse {
 export function useDiscoverUsers() {
   const api = useApi();
   const queryClient = useQueryClient();
+  const { isLoaded: isAuthLoaded } = useAuth();
 
   // Fetch users for discovery
   const {
@@ -25,6 +27,7 @@ export function useDiscoverUsers() {
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     initialPageParam: undefined,
     staleTime: 30000, // Consider data fresh for 30 seconds
+    enabled: isAuthLoaded, // Only fetch when auth is loaded
   });
 
   // Follow user mutation

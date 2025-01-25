@@ -10,7 +10,7 @@ interface RecentStickersResponse {
 
 export function useSocial(profileUserId?: string) {
   const api = useApi();
-  const { userId: currentUserId, getToken } = useAuth();
+  const { userId: currentUserId, getToken, isLoaded: isAuthLoaded } = useAuth();
   const queryClient = useQueryClient();
 
   // Get profile data
@@ -22,7 +22,7 @@ export function useSocial(profileUserId?: string) {
   } = useQuery<Profile>({
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
     queryFn: () => api.getProfile(profileUserId || currentUserId!),
-    enabled: !!currentUserId && !!getToken && (!!profileUserId || !!currentUserId),
+    enabled: isAuthLoaded && !!currentUserId && !!getToken && (!!profileUserId || !!currentUserId),
     refetchInterval: false,
     staleTime: 30000, // Consider data fresh for 30 seconds
   });
@@ -52,7 +52,7 @@ export function useSocial(profileUserId?: string) {
   } = useQuery<RecentStickersResponse>({
     queryKey: ["/api/stickers/recent"],
     queryFn: () => api.getRecentStickers(),
-    enabled: !!currentUserId && !!getToken,
+    enabled: isAuthLoaded && !!currentUserId && !!getToken,
     refetchInterval: isGenerating ? 1000 : false, // Poll during generation
     staleTime: isGenerating ? 0 : 30000, // No cache during generation
   });

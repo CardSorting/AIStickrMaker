@@ -2,8 +2,20 @@ import { useDiscoverUsers } from "@/hooks/useDiscoverUsers";
 import { UserCard } from "@/components/social/UserCard";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { useAuth } from "@clerk/clerk-react";
 
 export default function DiscoverPage() {
+  const { isLoaded: isAuthLoaded } = useAuth();
+
+  // Show loading state while auth is initializing
+  if (!isAuthLoaded) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   const {
     users,
     isLoading,
