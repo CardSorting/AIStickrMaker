@@ -50,10 +50,10 @@ export class DrizzleUserRepository implements IUserRepository {
           bio: profiles.bio,
           avatarUrl: profiles.avatarUrl,
         },
-        followerCount: sql<number>`COALESCE(follower_counts.count, 0)`,
-        earliestFollow: sql<Date>`COALESCE(${followerSubquery.earliestFollow}, NOW())`.as('earliest_follow'),
-        recentFollowers: sql<number>`COALESCE(${followerSubquery.recentFollowers}, 0)`.as('recent_followers'),
-        weeklyPosts: sql<number>`COALESCE(weekly_posts.count, 0)`,
+        followerCount: sql<number>`COALESCE(follower_counts.follower_count, 0)`,
+        earliestFollow: sql<Date>`COALESCE(follower_counts.earliest_follow, NOW())`.as('earliest_follow'),
+        recentFollowers: sql<number>`COALESCE(follower_counts.recent_followers, 0)`.as('recent_followers'),
+        weeklyPosts: sql<number>`COALESCE(weekly_posts.weekly_post_count, 0)`,
         totalLikes: sql<number>`COALESCE(sticker_likes.like_count, 0)`,
       })
       .from(users)
@@ -67,11 +67,11 @@ export class DrizzleUserRepository implements IUserRepository {
         users.createdAt,
         profiles.bio,
         profiles.avatarUrl,
-        followerSubquery.count,
-        sql<Date>`COALESCE(${followerSubquery.earliestFollow}, NOW())`,
-        sql<number>`COALESCE(${followerSubquery.recentFollowers}, 0)`,
-        weeklyPostsSubquery.count,
-        likesSubquery.likeCount
+        sql<number>`follower_counts.follower_count`,
+        sql<Date>`COALESCE(follower_counts.earliest_follow, NOW())`,
+        sql<number>`COALESCE(follower_counts.recent_followers, 0)`,
+        sql<number>`weekly_posts.weekly_post_count`,
+        sql<number>`sticker_likes.like_count`
       );
 
     // Apply limit if provided
