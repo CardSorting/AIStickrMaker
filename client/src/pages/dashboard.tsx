@@ -116,10 +116,10 @@ export default function Dashboard() {
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="text-center space-y-2">
           <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
-            AI Sticker Generator
+           DreamBees AI Stickers
           </h1>
           <p className="text-muted-foreground">
-            Create amazing stickers using DALL-E 3 AI
+            Create amazing stickers using AI
           </p>
         </div>
 

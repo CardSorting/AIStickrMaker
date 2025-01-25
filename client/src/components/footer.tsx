@@ -70,7 +70,7 @@ export function Footer() {
             <div>
               <Link href="/">
                 <span className="text-2xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent cursor-pointer">
-                  AIStickr
+                  Dream Bees Art
                 </span>
               </Link>
               <p className="mt-4 text-sm text-muted-foreground">

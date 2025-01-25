@@ -13,7 +13,7 @@ export function Header() {
         <Link href="/">
           <div className="flex items-center space-x-2 cursor-pointer">
             <span className="text-2xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
-              AIStickr
+              DreamBees Art
             </span>
           </div>
         </Link>
