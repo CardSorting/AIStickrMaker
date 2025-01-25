@@ -91,6 +91,7 @@ router.get("/:userId", optionalAuth, async (req: AuthRequest, res) => {
             userId: targetUserUUID,
             bio: generateRandomBio(),
             avatarUrl: "",
+            displayName: "",
           });
 
         // Re-fetch the profile
