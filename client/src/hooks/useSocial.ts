@@ -14,20 +14,24 @@ export function useSocial(profileUserId?: string) {
   const currentUserId = user?.id;
   const queryClient = useQueryClient();
 
-  // Get profile data
+  // Get profile data and user stickers
   const {
-    data: profile,
+    data: profileData,
     isLoading: isLoadingProfile,
     error: profileError,
     refetch: refetchProfile
-  } = useQuery<Profile>({
+  } = useQuery({
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
     queryFn: async () => {
       try {
-        const response = await api.getProfile(profileUserId || currentUserId!) as Profile;
+        const [profileResponse, stickersResponse] = await Promise.all([
+          api.getProfile(profileUserId || currentUserId!) as Promise<Profile>,
+          api.getUserStickers(profileUserId || currentUserId!) as Promise<{ stickers: any[] }>
+        ]);
+
         return {
-          ...response,
-          stickers: response.stickers || []
+          ...profileResponse,
+          stickers: stickersResponse.stickers || []
         } as Profile;
       } catch (err) {
         console.error('Failed to load profile:', err);
@@ -59,6 +63,8 @@ export function useSocial(profileUserId?: string) {
       followingCount: 0
     }
   });
+
+  const profile = profileData;
 
   // Track if a sticker is being generated
   const [isGenerating, setIsGenerating] = useState(false);

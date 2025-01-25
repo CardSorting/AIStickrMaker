@@ -75,5 +75,8 @@ export function useApi() {
       }
       return authenticatedHttpClient.get(`/api/feed/recent?${params.toString()}`);
     },
+    getUserStickers: async (userId: string) => {
+      return authenticatedHttpClient.get(`/api/feed/user/${userId}`);
+    },
   };
 }
