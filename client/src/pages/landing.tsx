@@ -1,18 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Sparkles, Upload, Download, Star, Hexagon, CircleDot } from "lucide-react";
+import { Sparkles, Upload, Download, Star, Hexagon } from "lucide-react";
 
 export default function Landing() {
   return (
-    <div className="relative">
-      {/* Floating Bee Icons */}
-      <div className="fixed pointer-events-none">
-        <CircleDot className="bee-icon text-amber-400 h-3 w-3 absolute top-20 left-[10%]" />
-        <CircleDot className="bee-icon text-amber-400 h-3 w-3 absolute top-40 right-[15%] animation-delay-500" />
-        <CircleDot className="bee-icon text-amber-400 h-3 w-3 absolute top-80 left-[20%] animation-delay-1000" />
-      </div>
+    <div>
       {/* Hero Section */}
-      <section className="relative isolate px-6 lg:px-8 pt-20 md:pt-28 overflow-hidden honeycomb-bg">
+      <section className="relative isolate px-6 lg:px-8 pt-20 md:pt-28 overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <div className="relative left-[calc(50%+3rem)] aspect-[1155/678] w-[36.125rem] -translate-x-1/2 bg-gradient-to-tr from-amber-300/40 to-yellow-600/40 opacity-30 sm:left-[calc(50%+36rem)] sm:w-[72.1875rem]" />
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgNTYgMTAwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0yOCAwTDAgMjVWNzVMNTYgMjVWNzVMMjggMTAwTDAgNzVWMjVMMjggMEw1NiAyNVY3NUwyOCAxMDBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNGQkQzOEQiIHN0cm9rZS13aWR0aD0iMC41Ii8+PC9zdmc+')] opacity-10" />
@@ -20,10 +14,10 @@ export default function Landing() {
         
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
-            <span className="inline-flex items-center rounded-full px-4 py-1 text-sm font-medium bg-amber-100 text-amber-700 ring-1 ring-inset ring-amber-300 mb-8 animate-fade-in hover:bg-amber-200 transition-colors honey-drip">
-              ✨ Powered by DreamBees AI
+            <span className="inline-flex items-center rounded-full px-4 py-1 text-sm font-medium bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 mb-8 animate-fade-in">
+              ✨ Powered by DreamBees AI & DALL-E 3
             </span>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-6xl md:text-7xl lg:text-8xl bg-gradient-to-r from-amber-500 to-yellow-600 bg-clip-text text-transparent animate-slide-up relative honey-drip">
+            <h1 className="text-4xl font-bold tracking-tight sm:text-6xl md:text-7xl lg:text-8xl bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent animate-slide-up">
               Create Magical Stickers<br />with DreamBees AI
             </h1>
             <p className="mt-6 text-lg md:text-xl leading-8 text-muted-foreground max-w-2xl mx-auto animate-fade-in">
@@ -31,7 +25,7 @@ export default function Landing() {
             </p>
             <div className="mt-10 flex flex-col items-center justify-center gap-y-4 animate-fade-in">
               <Link href="/dashboard">
-                <Button size="lg" className="hex-button text-lg h-14 px-10 text-white hover:text-white">
+                <Button size="lg" className="text-lg h-14 px-10 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
                   <Sparkles className="mr-2 h-5 w-5" />
                   Create Your First Sticker
                 </Button>
@@ -43,12 +37,11 @@ export default function Landing() {
       </section>
 
       {/* Testimonial Section */}
-      <section className="py-16 relative">
-        <div className="honey-divider absolute top-0 w-full"></div>
+      <section className="py-16">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <div className="flex items-center justify-center space-x-8">
-            <div className="flex items-center px-6 py-4 bg-amber-50 rounded-2xl border border-amber-200">
-              <Hexagon className="h-5 w-5 text-amber-400 mr-2 rotate-30" />
+            <div className="flex items-center px-6 py-4 bg-primary/5 rounded-2xl">
+              <Star className="h-5 w-5 text-yellow-400 mr-2" />
               <span className="font-medium">4.9/5 rating</span>
             </div>
             <div className="h-8 w-px bg-border" />
@@ -61,12 +54,11 @@ export default function Landing() {
       </section>
 
       {/* Features Section */}
-      <section className="py-24 sm:py-32 relative">
-        <div className="honey-divider absolute top-0 w-full"></div>
+      <section className="py-24 sm:py-32">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-base font-semibold text-amber-600">Why Choose DreamBees</h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl bg-gradient-to-r from-amber-500 to-yellow-600 bg-clip-text text-transparent">The DreamBees Difference</p>
+            <h2 className="text-base font-semibold text-primary">Why Choose DreamBees</h2>
+            <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">The DreamBees Difference</p>
             <p className="mt-6 text-lg leading-8 text-muted-foreground">
               Join our buzzing community of creators and experience the magic of AI-powered sticker generation. From imagination to reality in seconds.
             </p>
@@ -108,7 +100,7 @@ export default function Landing() {
 
       {/* CTA Section */}
       <section className="relative isolate mt-12 px-6 py-24 sm:py-32 lg:px-8">
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-amber-100/20 to-background rounded-3xl overflow-hidden honeycomb-bg">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-amber-100/20 to-background rounded-3xl overflow-hidden">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgNTYgMTAwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0yOCAwTDAgMjVWNzVMNTYgMjVWNzVMMjggMTAwTDAgNzVWMjVMMjggMEw1NiAyNVY3NUwyOCAxMDBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNGQkQzOEQiIHN0cm9rZS13aWR0aD0iMC41Ii8+PC9zdmc+')] opacity-5" />
         </div>
         <div className="mx-auto max-w-2xl text-center">
@@ -120,12 +112,12 @@ export default function Landing() {
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-y-4">
             <Link href="/dashboard">
-              <Button size="lg" className="hex-button text-lg h-14 px-10 text-white hover:text-white">
+              <Button size="lg" className="text-lg h-14 px-10 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
                 <Sparkles className="mr-2 h-5 w-5" />
                 Start Creating Magic
               </Button>
             </Link>
-            <p className="text-sm text-muted-foreground pollen-particles">No design skills needed • Unlimited stickers • Join the hive today</p>
+            <p className="text-sm text-muted-foreground">No design skills needed • Unlimited stickers • Join the hive today</p>
           </div>
         </div>
       </section>
