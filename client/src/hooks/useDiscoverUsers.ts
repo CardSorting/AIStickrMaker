@@ -60,24 +60,100 @@ export function useDiscoverUsers() {
     },
   });
 
-  // Vote mutation
+  // Vote mutation with optimistic update
   const voteMutation = useMutation({
     mutationFn: ({ profileId, voteType }: { profileId: string; voteType: 'upvote' | 'downvote' }) => 
       api.voteProfile(profileId, voteType),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["/api/users/discover"],
-      });
+    onMutate: async ({ profileId, voteType }) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/users/discover"] });
+      const previousData = queryClient.getQueryData<InfiniteData<DiscoverUsersResponse>>(["/api/users/discover"]);
+
+      if (previousData) {
+        queryClient.setQueryData<InfiniteData<DiscoverUsersResponse>>(["/api/users/discover"], {
+          ...previousData,
+          pages: previousData.pages.map(page => ({
+            ...page,
+            users: page.users.map(user => {
+              if (user.userId === profileId) {
+                const oldVoteCount = user.voteCount || 0;
+                const oldVoteType = user.userVote;
+                let newVoteCount = oldVoteCount;
+
+                // Remove old vote if exists
+                if (oldVoteType === 'upvote') newVoteCount--;
+                if (oldVoteType === 'downvote') newVoteCount++;
+
+                // Add new vote
+                if (voteType === 'upvote') newVoteCount++;
+                if (voteType === 'downvote') newVoteCount--;
+
+                return {
+                  ...user,
+                  voteCount: newVoteCount,
+                  userVote: voteType
+                };
+              }
+              return user;
+            })
+          }))
+        });
+      }
+
+      return { previousData };
+    },
+    onError: (_, __, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(["/api/users/discover"], context.previousData);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users/discover"] });
     },
   });
 
-  // Remove vote mutation
+  // Remove vote mutation with optimistic update
   const removeVoteMutation = useMutation({
     mutationFn: (profileId: string) => api.removeVote(profileId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["/api/users/discover"],
-      });
+    onMutate: async (profileId) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/users/discover"] });
+      const previousData = queryClient.getQueryData<InfiniteData<DiscoverUsersResponse>>(["/api/users/discover"]);
+
+      if (previousData) {
+        queryClient.setQueryData<InfiniteData<DiscoverUsersResponse>>(["/api/users/discover"], {
+          ...previousData,
+          pages: previousData.pages.map(page => ({
+            ...page,
+            users: page.users.map(user => {
+              if (user.userId === profileId) {
+                const oldVoteCount = user.voteCount || 0;
+                const oldVoteType = user.userVote;
+                let newVoteCount = oldVoteCount;
+
+                // Remove old vote
+                if (oldVoteType === 'upvote') newVoteCount--;
+                if (oldVoteType === 'downvote') newVoteCount++;
+
+                return {
+                  ...user,
+                  voteCount: newVoteCount,
+                  userVote: null
+                };
+              }
+              return user;
+            })
+          }))
+        });
+      }
+
+      return { previousData };
+    },
+    onError: (_, __, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(["/api/users/discover"], context.previousData);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users/discover"] });
     },
   });
 

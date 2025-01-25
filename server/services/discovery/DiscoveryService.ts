@@ -43,7 +43,18 @@ export class DiscoveryService implements IDiscoveryService {
     // Sort by vote count
     return results
       .filter(user => !params.cursor || user.voteCount < parseInt(params.cursor))
-      .sort((a, b) => b.voteCount - a.voteCount)
+      .sort((a, b) => {
+        // First sort by vote count
+        const voteCompare = b.voteCount - a.voteCount;
+        if (voteCompare !== 0) return voteCompare;
+        
+        // Then by follower count
+        const followerCompare = b.followerCount - a.followerCount;
+        if (followerCompare !== 0) return followerCompare;
+        
+        // Finally by account age (newer first)
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      })
       .slice(0, params.limit)
       .map(user => ({
         ...user,
@@ -64,6 +75,14 @@ export class DiscoveryService implements IDiscoveryService {
       users.map(user => repository.getFollowingStatus(currentUserId, user.id))
     );
 
+    const userVotes = await Promise.all(
+      users.map(async user => {
+        const profile = await repository.getProfile(user.id);
+        if (!profile) return null;
+        return repository.getUserVote(currentUserId, profile.id);
+      })
+    );
+
     return users.map((user, index) => ({
       id: user.id,
       userId: user.id,
@@ -72,8 +91,8 @@ export class DiscoveryService implements IDiscoveryService {
       avatarUrl: user.profile?.avatarUrl || null,
       isFollowing: followingStatus[index],
       followerCount: user.followerCount,
-      voteCount: user.voteCount,
-      userVote: user.userVote,
+      voteCount: user.voteCount || 0,
+      userVote: userVotes[index] || null,
       stickers: userStickers[index].map(sticker => ({
         ...sticker,
         url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined,

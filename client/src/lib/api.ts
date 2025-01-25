@@ -78,14 +78,32 @@ export async function updateProfile(data: { bio?: string; avatarUrl?: string; di
 }
 
 export async function followUser(userId: string, token?: string) {
-  const response = await fetchWithAuth(`/api/follow/${userId}`, {
+  const response = await fetchWithAuth(`/api/social/follow/${userId}`, {
     method: "POST",
   }, { token });
   return response.json();
 }
 
 export async function unfollowUser(userId: string, token?: string) {
-  const response = await fetchWithAuth(`/api/follow/${userId}`, {
+  const response = await fetchWithAuth(`/api/social/follow/${userId}`, {
+    method: "DELETE",
+  }, { token });
+  return response.json();
+}
+
+export async function voteProfile(profileId: string, voteType: 'upvote' | 'downvote', token?: string) {
+  const response = await fetchWithAuth(`/api/social/vote/${profileId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ voteType }),
+  }, { token });
+  return response.json();
+}
+
+export async function removeVote(profileId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/social/vote/${profileId}`, {
     method: "DELETE",
   }, { token });
   return response.json();
@@ -116,24 +134,6 @@ export async function discoverUsers(cursor?: string, token?: string) {
     url.searchParams.set("cursor", cursor);
   }
   const response = await fetchWithAuth(url.toString(), {}, { token });
-  return response.json();
-}
-
-export async function voteProfile(profileId: string, voteType: 'upvote' | 'downvote', token?: string) {
-  const response = await fetchWithAuth(`/api/social/profiles/${profileId}/vote`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ voteType }),
-  }, { token });
-  return response.json();
-}
-
-export async function removeVote(profileId: string, token?: string) {
-  const response = await fetchWithAuth(`/api/social/profiles/${profileId}/vote`, {
-    method: "DELETE",
-  }, { token });
   return response.json();
 }
 

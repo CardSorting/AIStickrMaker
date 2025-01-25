@@ -17,4 +17,6 @@ export interface IUserRepository {
     likes: Array<{ userId: string }>;
   }[]>;
   getFollowingStatus(followerId: string, followingId: string): Promise<boolean>;
+  getProfile(userId: string): Promise<{ id: string } | null>;
+  getUserVote(userId: string, profileId: string): Promise<'upvote' | 'downvote' | null>;
 }

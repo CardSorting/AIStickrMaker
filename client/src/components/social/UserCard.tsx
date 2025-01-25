@@ -41,8 +41,8 @@ export function UserCard({
                 e.preventDefault();
                 e.stopPropagation();
                 profile.userVote === 'upvote' 
-                  ? onRemoveVote(profile.id)
-                  : onVote(profile.id, 'upvote');
+                  ? onRemoveVote(profile.userId)
+                  : onVote(profile.userId, 'upvote');
               }}
               disabled={isVoting || isRemovingVote}
             >
@@ -56,8 +56,8 @@ export function UserCard({
                 e.preventDefault();
                 e.stopPropagation();
                 profile.userVote === 'downvote'
-                  ? onRemoveVote(profile.id)
-                  : onVote(profile.id, 'downvote');
+                  ? onRemoveVote(profile.userId)
+                  : onVote(profile.userId, 'downvote');
               }}
               disabled={isVoting || isRemovingVote}
             >

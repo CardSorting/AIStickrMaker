@@ -7,6 +7,25 @@ import { UserQueryResult, FollowerDataResult, DrizzleTransaction, StickerQueryRe
 export class DrizzleUserRepository implements IUserRepository {
   constructor(private tx: DrizzleTransaction) {}
 
+  async getProfile(userId: string): Promise<{ id: string } | null> {
+    const profile = await this.tx.query.profiles.findFirst({
+      where: eq(profiles.userId, userId),
+      columns: { id: true }
+    });
+    return profile || null;
+  }
+
+  async getUserVote(userId: string, profileId: string): Promise<'upvote' | 'downvote' | null> {
+    const vote = await this.tx.query.profileVotes.findFirst({
+      where: and(
+        eq(profileVotes.voterId, userId),
+        eq(profileVotes.profileId, profileId)
+      ),
+      columns: { voteType: true }
+    });
+    return (vote?.voteType as 'upvote' | 'downvote' | null) || null;
+  }
+
   async findUsers(params: UserQueryParams): Promise<UserQueryResult[]> {
     const followerSubquery = this.tx
       .select({
