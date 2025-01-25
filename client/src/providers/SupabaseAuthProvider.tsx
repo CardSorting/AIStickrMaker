@@ -14,10 +14,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Initialize Supabase client
+// Initialize Supabase client with persistence
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL!,
-  import.meta.env.VITE_SUPABASE_ANON_KEY!
+  import.meta.env.VITE_SUPABASE_ANON_KEY!,
+  {
+    auth: {
+      persistSession: true,
+      storageKey: 'supabase.auth.token',
+      storage: window.localStorage,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
 );
 
 interface AuthProviderProps {
@@ -39,36 +48,82 @@ export function SupabaseAuthProvider({
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check active sessions and sets the user
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      setIsLoading(false);
-    });
+    // Initialize auth state
+    const initAuth = async () => {
+      try {
+        // Try to recover existing session
+        const { data: { session: existingSession } } = await supabase.auth.getSession();
+        if (existingSession) {
+          setSession(existingSession);
+          setUser(existingSession.user);
+          
+          // Refresh token if needed
+          const { data: { session: refreshedSession } } = await supabase.auth.refreshSession();
+          if (refreshedSession) {
+            setSession(refreshedSession);
+            setUser(refreshedSession.user);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to recover session:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    // Listen for changes on auth state (signed in, signed out, etc.)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      setIsLoading(false);
+    initAuth();
 
-      // Handle token refresh
-      if (currentSession?.access_token !== session?.access_token) {
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
+      console.log('Auth state changed:', event, currentSession?.user?.id);
+      
+      if (event === 'SIGNED_IN') {
+        setSession(currentSession);
+        setUser(currentSession?.user ?? null);
+        toast({
+          title: "Signed In",
+          description: "Welcome back!",
+          duration: 2000,
+        });
+      } else if (event === 'SIGNED_OUT') {
+        setSession(null);
+        setUser(null);
+        toast({
+          title: "Signed Out",
+          description: "Come back soon!",
+          duration: 2000,
+        });
+      } else if (event === 'TOKEN_REFRESHED') {
+        setSession(currentSession);
+        setUser(currentSession?.user ?? null);
         toast({
           title: "Session Updated",
           description: "Your authentication has been refreshed.",
           duration: 2000,
         });
       }
+      
+      setIsLoading(false);
     });
 
-    // Set up session expiration warning
-    const checkSessionExpiration = setInterval(() => {
+    // Set up session monitoring
+    const sessionMonitor = setInterval(() => {
       if (session?.expires_at) {
         const expiresAt = new Date(session.expires_at * 1000);
         const timeUntilExpiry = expiresAt.getTime() - Date.now();
         
-        if (timeUntilExpiry < 300000 && timeUntilExpiry > 0) { // 5 minutes warning
+        // Refresh token 10 minutes before expiry
+        if (timeUntilExpiry < 600000 && timeUntilExpiry > 0) {
+          supabase.auth.refreshSession().then(({ data: { session: newSession } }) => {
+            if (newSession) {
+              setSession(newSession);
+              setUser(newSession.user);
+            }
+          });
+        }
+        
+        // Warning 5 minutes before expiry
+        if (timeUntilExpiry < 300000 && timeUntilExpiry > 0) {
           toast({
             title: "Session Expiring Soon",
             description: "Your session will expire in 5 minutes. Please save your work.",
@@ -81,9 +136,9 @@ export function SupabaseAuthProvider({
 
     return () => {
       subscription.unsubscribe();
-      clearInterval(checkSessionExpiration);
+      clearInterval(sessionMonitor);
     };
-  }, [session?.access_token]);
+  }, []);
 
   const value = {
     user,
