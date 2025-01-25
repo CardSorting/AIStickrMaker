@@ -40,46 +40,60 @@ function PageLoadingFallback() {
   return <AuthLoadingState message="Loading page..." />;
 }
 
-function Router() {
+function PublicRoutes() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="flex-1">
-        <Suspense fallback={<PageLoadingFallback />}>
-          <Switch>
-            <Route path="/" component={Landing} />
-            <Route path="/dashboard">
-              {() => (
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              )}
-            </Route>
-            <Route path="/profile/:userId">
-              {() => (
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              )}
-            </Route>
-            <Route path="/auth" component={AuthPage} />
-            <Route component={NotFound} />
-          </Switch>
-        </Suspense>
-      </main>
-      <Footer />
-    </div>
+    <SupabaseAuthProvider requireAuth={false}>
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1">
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Switch>
+              <Route path="/" component={Landing} />
+              <Route path="/auth" component={AuthPage} />
+              <Route>
+                <ProtectedRoutes />
+              </Route>
+            </Switch>
+          </Suspense>
+        </main>
+        <Footer />
+      </div>
+    </SupabaseAuthProvider>
+  );
+}
+
+function ProtectedRoutes() {
+  return (
+    <SupabaseAuthProvider>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <Switch>
+          <Route path="/dashboard">
+            {() => (
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path="/profile/:userId">
+            {() => (
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
+    </SupabaseAuthProvider>
   );
 }
 
 function App() {
   return (
-    <SupabaseAuthProvider>
-      <QueryClientProvider client={queryClient}>
-        <Router />
-        <Toaster />
-      </QueryClientProvider>
-    </SupabaseAuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <PublicRoutes />
+      <Toaster />
+    </QueryClientProvider>
   );
 }
 

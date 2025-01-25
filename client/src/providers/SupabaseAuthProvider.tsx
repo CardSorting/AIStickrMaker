@@ -23,9 +23,16 @@ const supabase = createClient(
 interface AuthProviderProps {
   children: ReactNode;
   redirectTo?: string;
+  requireAuth?: boolean;
+  defaultView?: 'sign_in' | 'sign_up';
 }
 
-export function SupabaseAuthProvider({ children, redirectTo = '/dashboard' }: AuthProviderProps) {
+export function SupabaseAuthProvider({ 
+  children, 
+  redirectTo = '/dashboard', 
+  requireAuth = true,
+  defaultView = 'sign_in' 
+}: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,7 +107,7 @@ export function SupabaseAuthProvider({ children, redirectTo = '/dashboard' }: Au
     );
   }
 
-  if (!session) {
+  if (!session && requireAuth) {
     return (
       <div className="mx-auto max-w-md p-8">
         <Auth
@@ -123,8 +130,8 @@ export function SupabaseAuthProvider({ children, redirectTo = '/dashboard' }: Au
           }}
           redirectTo={redirectTo}
           theme="dark"
-          view="sign_in"
-          showLinks={false}
+          view={defaultView}
+          showLinks={true}
         />
       </div>
     );
