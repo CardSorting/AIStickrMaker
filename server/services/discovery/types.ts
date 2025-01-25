@@ -63,6 +63,7 @@ export interface User {
   username: string;
   createdAt: Date;
   profile?: {
+    id: string;
     bio: string | null;
     avatarUrl: string | null;
     displayName: string | null;
@@ -100,6 +101,7 @@ export interface UserQueryResult {
   username: string;
   createdAt: Date;
   profile: {
+    id: string;
     bio: string | null;
     avatarUrl: string | null;
     displayName: string | null;
