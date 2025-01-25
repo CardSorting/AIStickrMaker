@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Comment } from "@/types/social";
-import { getComments, createComment } from "@/lib/api";
+import { getComments, createComment, voteComment, removeCommentVote } from "@/lib/api";
 
 interface UseCommentsProps {
   profileId: string;
@@ -10,6 +10,7 @@ export function useComments({ profileId }: UseCommentsProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isVoting, setIsVoting] = useState(false);
 
   const fetchComments = useCallback(async () => {
     try {
@@ -58,11 +59,66 @@ export function useComments({ profileId }: UseCommentsProps) {
     }
   };
 
+  const handleVote = async (commentId: string, voteType: 'upvote' | 'downvote') => {
+    try {
+      setIsVoting(true);
+      const response = await voteComment(commentId, voteType);
+      
+      // Update comment in state
+      setComments(prevComments => 
+        prevComments.map(comment => {
+          if (comment.id === commentId) {
+            return {
+              ...comment,
+              voteCount: response.comment.voteCount,
+              userVote: voteType
+            };
+          }
+          return comment;
+        })
+      );
+    } catch (err) {
+      console.error("Error voting on comment:", err);
+      throw err;
+    } finally {
+      setIsVoting(false);
+    }
+  };
+
+  const handleRemoveVote = async (commentId: string) => {
+    try {
+      setIsVoting(true);
+      const response = await removeCommentVote(commentId);
+      
+      // Update comment in state
+      setComments(prevComments => 
+        prevComments.map(comment => {
+          if (comment.id === commentId) {
+            return {
+              ...comment,
+              voteCount: response.comment.voteCount,
+              userVote: null
+            };
+          }
+          return comment;
+        })
+      );
+    } catch (err) {
+      console.error("Error removing vote:", err);
+      throw err;
+    } finally {
+      setIsVoting(false);
+    }
+  };
+
   return {
     comments,
     isLoading,
     error,
+    isVoting,
     fetchComments,
-    addComment
+    addComment,
+    handleVote,
+    handleRemoveVote
   };
 }

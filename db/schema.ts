@@ -152,9 +152,22 @@ export const comments = pgTable("comments", {
   content: text("content").notNull(),
   parentId: uuid("parent_id"),
   ipAddress: text("ip_address"), // Added for rate limiting
+  voteCount: integer("vote_count").default(0).notNull(), // Added for comment voting
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// Comment votes table to track votes on comments
+export const commentVotes = pgTable("comment_votes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  commentId: uuid("comment_id").notNull().references(() => comments.id),
+  voterId: uuid("voter_id").notNull().references(() => users.id),
+  voteType: text("vote_type").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  voterCommentUnique: unique().on(table.voterId, table.commentId),
+}));
 
 export const commentsRelations = relations(comments, ({ one, many }) => ({
   profile: one(profiles, {
@@ -170,6 +183,18 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     references: [comments.id],
   }),
   replies: many(comments, { relationName: "parent" }),
+  votes: many(commentVotes),
+}));
+
+export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
+  comment: one(comments, {
+    fields: [commentVotes.commentId],
+    references: [comments.id],
+  }),
+  voter: one(users, {
+    fields: [commentVotes.voterId],
+    references: [users.id],
+  }),
 }));
 
 // Schema validation
@@ -187,6 +212,8 @@ export const insertFollowSchema = createInsertSchema(follows);
 export const selectFollowSchema = createSelectSchema(follows);
 export const insertCommentRateLimitSchema = createInsertSchema(commentRateLimits);
 export const selectCommentRateLimitSchema = createSelectSchema(commentRateLimits);
+export const insertCommentVoteSchema = createInsertSchema(commentVotes);
+export const selectCommentVoteSchema = createSelectSchema(commentVotes);
 
 // Types
 export type InsertUser = typeof users.$inferInsert;
@@ -205,3 +232,5 @@ export type InsertComment = typeof comments.$inferInsert;
 export type SelectComment = typeof comments.$inferSelect;
 export type InsertCommentRateLimit = typeof commentRateLimits.$inferInsert;
 export type SelectCommentRateLimit = typeof commentRateLimits.$inferSelect;
+export type InsertCommentVote = typeof commentVotes.$inferInsert;
+export type SelectCommentVote = typeof commentVotes.$inferSelect;

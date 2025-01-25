@@ -160,6 +160,24 @@ export async function createComment(profileId: string, content: string, parentId
   return response.json();
 }
 
+export async function voteComment(commentId: string, voteType: 'upvote' | 'downvote', token?: string) {
+  const response = await fetchWithAuth(`/api/comments/${commentId}/vote`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ voteType }),
+  }, { token });
+  return response.json();
+}
+
+export async function removeCommentVote(commentId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/comments/${commentId}/vote`, {
+    method: "DELETE",
+  }, { token });
+  return response.json();
+}
+
 // Hook for components to use the API with auth
 export function useApi() {
   const { getToken } = useAuth();
@@ -262,10 +280,28 @@ export function useApi() {
       return discoverUsers(cursor, token);
     },
     getComments: async (profileId: string) => {
+      const token = await getToken();
       return getComments(profileId);
     },
     createComment: async (profileId: string, content: string, parentId?: string) => {
+      const token = await getToken();
       return createComment(profileId, content, parentId);
+    },
+    voteComment: async (commentId: string, voteType: 'upvote' | 'downvote') => {
+      const token = await getToken();
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
+      return voteComment(commentId, voteType, token);
+    },
+    removeCommentVote: async (commentId: string) => {
+      const token = await getToken();
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
+      return removeCommentVote(commentId, token);
     },
     voteProfile: async (profileId: string, voteType: 'upvote' | 'downvote') => {
       const token = await getToken();

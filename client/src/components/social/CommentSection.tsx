@@ -3,21 +3,27 @@ import { Comment } from "@/types/social";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageCircle, Reply } from "lucide-react";
+import { MessageCircle, Reply, ThumbsUp, ThumbsDown } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface CommentSectionProps {
   profileId: string;
   comments: Comment[];
   onAddComment: (content: string, parentId?: string) => Promise<void>;
+  onVote?: (commentId: string, voteType: 'upvote' | 'downvote') => Promise<void>;
+  onRemoveVote?: (commentId: string) => Promise<void>;
   isLoading?: boolean;
+  isVoting?: boolean;
 }
 
 export function CommentSection({
   profileId,
   comments,
   onAddComment,
+  onVote,
+  onRemoveVote,
   isLoading = false,
+  isVoting = false,
 }: CommentSectionProps) {
   const [newComment, setNewComment] = useState("");
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
@@ -49,11 +55,46 @@ export function CommentSection({
 
     return (
       <div key={comment.id} className={`mb-4 ${isReply ? "ml-8" : ""}`}>
-        <div className="flex items-start gap-3">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
-          <div className="flex-1">
+          <div className="flex items-start gap-3">
+            <div className="flex flex-col items-center mr-2">
+              <Button
+                size="sm"
+                variant={comment.userVote === 'upvote' ? 'default' : 'ghost'}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (onVote && onRemoveVote) {
+                    comment.userVote === 'upvote'
+                      ? onRemoveVote(comment.id)
+                      : onVote(comment.id, 'upvote');
+                  }
+                }}
+                disabled={isVoting}
+              >
+                <ThumbsUp className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium my-1">{comment.voteCount || 0}</span>
+              <Button
+                size="sm"
+                variant={comment.userVote === 'downvote' ? 'default' : 'ghost'}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (onVote && onRemoveVote) {
+                    comment.userVote === 'downvote'
+                      ? onRemoveVote(comment.id)
+                      : onVote(comment.id, 'downvote');
+                  }
+                }}
+                disabled={isVoting}
+              >
+                <ThumbsDown className="h-4 w-4" />
+              </Button>
+            </div>
+            <Avatar className="h-8 w-8">
+              <AvatarFallback>{initials}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
             <div className="flex items-center gap-2">
               <span className="font-semibold">{displayName}</span>
               <span className="text-sm text-muted-foreground">

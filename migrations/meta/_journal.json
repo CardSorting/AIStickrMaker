@@ -51,6 +51,14 @@
       "tag": "0008_combine_comment_changes",
       "breakpoints": true,
       "snapshotId": "9948f684-4608-45bd-9a77-7704d01a13cf"
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1737818226000,
+      "tag": "0009_add_comment_votes",
+      "breakpoints": true,
+      "snapshotId": "9948f684-4608-45bd-9a77-7704d01a13cf"
     }
   ]
 }

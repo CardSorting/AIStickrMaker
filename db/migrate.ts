@@ -26,16 +26,29 @@ if (missingEnvVars.length > 0) {
 
 async function migrate() {
   try {
-    // Get all migration files
-    const migrationFiles = [
-      "0000_broad_purple_man.sql",
-      "0001_outstanding_zaladane.sql",
-      "0002_tough_namorita.sql",
-      "0003_add_display_name.sql",
-      "0004_add_profile_votes.sql",
-      "0005_add_comments.sql",
-      "0008_combine_comment_changes.sql"
-    ];
+    // Get all migration files from the migrations directory
+    const migrationsDir = join(__dirname, "..", "migrations");
+    
+    interface JournalEntry {
+      idx: number;
+      tag: string;
+      version: string;
+      when: number;
+      breakpoints: boolean;
+      snapshotId?: string;
+    }
+
+    interface Journal {
+      version: string;
+      dialect: string;
+      entries: JournalEntry[];
+    }
+
+    const journalContent = readFileSync(join(migrationsDir, "meta", "_journal.json"), "utf-8");
+    const journal = JSON.parse(journalContent) as Journal;
+    const migrationFiles = journal.entries
+      .sort((a, b) => a.idx - b.idx)
+      .map(entry => `${entry.tag}.sql`);
 
     for (const migrationFile of migrationFiles) {
       console.log(`\nProcessing migration: ${migrationFile}`);

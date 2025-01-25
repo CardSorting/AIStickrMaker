@@ -6,6 +6,8 @@ export interface Comment {
   parentId: string | null;
   createdAt: string;
   updatedAt: string;
+  voteCount: number;
+  userVote?: 'upvote' | 'downvote' | null;
   author?: {
     username: string;
     displayName: string | null;

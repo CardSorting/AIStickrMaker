@@ -1,15 +1,136 @@
 import { Router } from "express";
 import { db } from "@db";
-import { comments, profiles } from "@db/schema";
+import { comments, profiles, commentVotes } from "@db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { commentRateLimit } from "../middleware/rateLimit";
 import { Request } from "express";
+import { requireAuth, type AuthRequest } from "../middleware/auth";
+import { getUserUUID } from "../utils/auth";
 
 interface RateLimitRequest extends Request {
   clientIp?: string;
 }
 
 const router = Router();
+
+// Vote on a comment
+router.post("/:commentId/vote", ...requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { voteType } = req.body;
+    const commentId = req.params.commentId;
+    
+    if (!req.auth?.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    if (voteType !== 'upvote' && voteType !== 'downvote') {
+      return res.status(400).json({ message: "Invalid vote type" });
+    }
+
+    const voterId = await getUserUUID(req.auth.userId);
+
+    // Check if comment exists
+    const comment = await db.query.comments.findFirst({
+      where: eq(comments.id, commentId)
+    });
+
+    if (!comment) {
+      return res.status(404).json({ message: "Comment not found" });
+    }
+
+    // Check if user has already voted
+    const existingVote = await db.query.commentVotes.findFirst({
+      where: and(
+        eq(commentVotes.commentId, commentId),
+        eq(commentVotes.voterId, voterId)
+      )
+    });
+
+    if (existingVote) {
+      if (existingVote.voteType === voteType) {
+        // Remove vote if same type
+        await db.delete(commentVotes)
+          .where(eq(commentVotes.id, existingVote.id));
+      } else {
+        // Update vote if different type
+        await db.update(commentVotes)
+          .set({ voteType, updatedAt: new Date() })
+          .where(eq(commentVotes.id, existingVote.id));
+      }
+    } else {
+      // Create new vote
+      await db.insert(commentVotes)
+        .values({
+          commentId,
+          voterId,
+          voteType
+        });
+    }
+
+    // Get updated comment with vote count
+    const updatedComment = await db.query.comments.findFirst({
+      where: eq(comments.id, commentId),
+      columns: {
+        id: true,
+        voteCount: true
+      }
+    });
+
+    res.json({
+      success: true,
+      comment: updatedComment
+    });
+  } catch (error) {
+    console.error("Vote comment error:", error);
+    res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+  }
+});
+
+// Remove vote from a comment
+router.delete("/:commentId/vote", ...requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const commentId = req.params.commentId;
+    
+    if (!req.auth?.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const voterId = await getUserUUID(req.auth.userId);
+
+    // Check if vote exists
+    const vote = await db.query.commentVotes.findFirst({
+      where: and(
+        eq(commentVotes.commentId, commentId),
+        eq(commentVotes.voterId, voterId)
+      )
+    });
+
+    if (!vote) {
+      return res.status(404).json({ message: "Vote not found" });
+    }
+
+    // Delete vote
+    await db.delete(commentVotes)
+      .where(eq(commentVotes.id, vote.id));
+
+    // Get updated comment with vote count
+    const updatedComment = await db.query.comments.findFirst({
+      where: eq(comments.id, commentId),
+      columns: {
+        id: true,
+        voteCount: true
+      }
+    });
+
+    res.json({
+      success: true,
+      comment: updatedComment
+    });
+  } catch (error) {
+    console.error("Remove vote error:", error);
+    res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+  }
+});
 
 // Get comments for a profile
 router.get("/profiles/:profileId/comments", async (req, res) => {
@@ -21,7 +142,8 @@ router.get("/profiles/:profileId/comments", async (req, res) => {
           with: {
             profile: true
           }
-        }
+        },
+        votes: true
       },
       orderBy: [desc(comments.createdAt)]
     });
