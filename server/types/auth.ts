@@ -1,41 +1,45 @@
-export interface CachedToken {
-  value: string;
-  userId: string;
-  sessionId: string;
-  expiresAt: number;
-}
+import { User } from '@supabase/supabase-js';
 
 export interface TokenValidationResult {
-  isValid: boolean;
-  userId?: string;
-  sessionId?: string;
-  error?: string;
+  user: User;
+  sessionId: string;
+  newToken?: string;
 }
 
-export interface ITokenManager {
-  validateToken(token: string): Promise<TokenValidationResult>;
-  parseToken(token: string): Promise<CachedToken | null>;
-  invalidateToken(token: string): Promise<void>;
-  getCachedToken(token: string): Promise<CachedToken | null>;
-}
-
-export interface Session {
+export interface AuthMetadata {
   userId: string;
   sessionId: string;
-  createdAt: number;
-  lastAccessedAt: number;
+  isAuthenticated: boolean;
+  metadata?: Record<string, any>;
 }
 
-export interface SessionValidationResult {
-  isValid: boolean;
-  session?: Session;
-  error?: string;
+export interface AuthError {
+  code: 
+    | 'AUTH_NO_TOKEN'
+    | 'AUTH_INVALID_TOKEN'
+    | 'AUTH_EXPIRED_TOKEN'
+    | 'AUTH_FAILED'
+    | 'AUTH_ALREADY_AUTHENTICATED';
+  message: string;
+  status: number;
 }
 
-export interface ISessionManager {
-  createSession(userId: string, sessionId: string): Promise<Session>;
-  validateSession(sessionId: string): Promise<SessionValidationResult>;
-  updateLastAccessed(sessionId: string): Promise<void>;
-  invalidateSession(sessionId: string): Promise<void>;
-  getSession(sessionId: string): Promise<Session | null>;
+export interface AuthResponse {
+  success: boolean;
+  error?: AuthError;
+  data?: AuthMetadata;
 }
+
+// Rate limiting configuration
+export interface RateLimitConfig {
+  windowMs: number;  // Time window in milliseconds
+  max: number;       // Max number of requests per windowMs
+  message: string;   // Error message when limit is exceeded
+}
+
+// Default rate limit settings
+export const DEFAULT_RATE_LIMIT: RateLimitConfig = {
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,                 // 100 requests per windowMs
+  message: 'Too many authentication attempts, please try again later'
+};

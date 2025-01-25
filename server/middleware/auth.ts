@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { rateLimit } from 'express-rate-limit';
 
-interface AuthRequest extends Request {
+export interface AuthRequest extends Request {
   auth?: {
     userId: string;
     sessionId?: string;
@@ -141,8 +141,10 @@ class SupabaseAuthMiddleware {
   }
 }
 
-// Export singleton instance
+// Create and initialize singleton instance
 const authMiddleware = SupabaseAuthMiddleware.getInstance();
 authMiddleware.initialize();
 
-export { authMiddleware, AuthRequest };
+// Export middleware functions
+export const requireAuth = () => authMiddleware.requireAuth();
+export const requireNoAuth = () => authMiddleware.requireNoAuth();
