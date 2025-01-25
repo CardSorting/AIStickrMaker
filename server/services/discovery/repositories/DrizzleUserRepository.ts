@@ -11,11 +11,11 @@ export class DrizzleUserRepository implements IUserRepository {
     const followerSubquery = this.tx
       .select({
         userId: follows.followingId,
-        count: sql<number>`count(*)::int`,
-        earliestFollow: sql<Date>`MIN(${follows.createdAt})`,
+        count: sql<number>`count(*)::int`.as('follower_count'),
+        earliestFollow: sql<Date>`MIN(${follows.createdAt})`.as('earliest_follow'),
         recentFollowers: sql<number>`
           COUNT(CASE WHEN ${follows.createdAt} > NOW() - INTERVAL '7 days' THEN 1 END)::int
-        `,
+        `.as('recent_followers'),
       })
       .from(follows)
       .groupBy(follows.followingId)
@@ -24,7 +24,7 @@ export class DrizzleUserRepository implements IUserRepository {
     const weeklyPostsSubquery = this.tx
       .select({
         userId: stickers.userId,
-        count: sql<number>`count(*)::int`,
+        count: sql<number>`count(*)::int`.as('weekly_post_count'),
       })
       .from(stickers)
       .where(gt(stickers.createdAt, sql`NOW() - INTERVAL '7 days'`))
@@ -34,7 +34,7 @@ export class DrizzleUserRepository implements IUserRepository {
     const likesSubquery = this.tx
       .select({
         userId: stickers.userId,
-        likeCount: sql<number>`count(*)::int`,
+        likeCount: sql<number>`count(*)::int`.as('like_count'),
       })
       .from(stickers)
       .leftJoin(likes, eq(likes.stickerId, stickers.id))
@@ -51,8 +51,8 @@ export class DrizzleUserRepository implements IUserRepository {
           avatarUrl: profiles.avatarUrl,
         },
         followerCount: sql<number>`COALESCE(follower_counts.count, 0)`,
-        earliestFollow: followerSubquery.earliestFollow,
-        recentFollowers: followerSubquery.recentFollowers,
+        earliestFollow: sql<Date>`COALESCE(${followerSubquery.earliestFollow}, NOW())`.as('earliest_follow'),
+        recentFollowers: sql<number>`COALESCE(${followerSubquery.recentFollowers}, 0)`.as('recent_followers'),
         weeklyPosts: sql<number>`COALESCE(weekly_posts.count, 0)`,
         totalLikes: sql<number>`COALESCE(sticker_likes.like_count, 0)`,
       })
@@ -68,8 +68,8 @@ export class DrizzleUserRepository implements IUserRepository {
         profiles.bio,
         profiles.avatarUrl,
         followerSubquery.count,
-        followerSubquery.earliestFollow,
-        followerSubquery.recentFollowers,
+        sql<Date>`COALESCE(${followerSubquery.earliestFollow}, NOW())`,
+        sql<number>`COALESCE(${followerSubquery.recentFollowers}, 0)`,
         weeklyPostsSubquery.count,
         likesSubquery.likeCount
       );
@@ -85,16 +85,16 @@ export class DrizzleUserRepository implements IUserRepository {
   async getFollowerStats(userId: string): Promise<FollowerDataResult> {
     const result = await this.tx
       .select({
-        count: sql<number>`count(*)::int`,
-        earliestFollow: sql<Date>`MIN(${follows.createdAt})`,
+        count: sql<number>`count(*)::int`.as('follower_count'),
+        earliestFollow: sql<Date>`MIN(${follows.createdAt})`.as('earliest_follow'),
         recentGrowth: sql<number>`
           COUNT(CASE WHEN ${follows.createdAt} > NOW() - INTERVAL '7 days' THEN 1 END)::float /
           NULLIF(COUNT(CASE WHEN ${follows.createdAt} <= NOW() - INTERVAL '7 days' THEN 1 END), 0)
-        `,
+        `.as('recent_growth'),
         retentionRate: sql<number>`
           COUNT(CASE WHEN ${follows.createdAt} <= NOW() - INTERVAL '30 days' THEN 1 END)::float /
           NULLIF(COUNT(*), 0)
-        `,
+        `.as('retention_rate'),
       })
       .from(follows)
       .where(eq(follows.followingId, userId))
