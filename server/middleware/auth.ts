@@ -22,19 +22,40 @@ export interface AuthRequest extends Request {
 // Middleware to validate clerk session token
 export const validateAuth = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    console.log('Auth headers:', {
+      authorization: req.header('Authorization'),
+      headers: req.headers
+    });
+
     const sessionToken = req.header('Authorization')?.split(' ')[1];
     
     if (!sessionToken) {
-      return res.status(401).json({ error: 'No session token provided' });
+      console.error('No session token in Authorization header');
+      return res.status(401).json({ 
+        error: 'No session token provided',
+        type: 'auth_error',
+        detail: 'Missing Authorization header or Bearer token'
+      });
     }
 
+    console.log('Attempting to verify token...');
     const verifiedToken = await verifyToken(sessionToken, {
       secretKey: process.env.CLERK_SECRET_KEY!,
     });
 
     if (!verifiedToken.sub) {
-      return res.status(401).json({ error: 'Invalid session token' });
+      console.error('Token verified but no subject (sub) claim');
+      return res.status(401).json({ 
+        error: 'Invalid session token',
+        type: 'auth_error',
+        detail: 'Token verification succeeded but no user ID found'
+      });
     }
+
+    console.log('Token verified successfully:', {
+      userId: verifiedToken.sub,
+      sessionId: verifiedToken.sid
+    });
 
     req.auth = {
       userId: verifiedToken.sub,
@@ -43,7 +64,15 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
 
     next();
   } catch (error) {
-    return res.status(401).json({ error: 'Invalid session token' });
+    console.error('Token verification failed:', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    return res.status(401).json({ 
+      error: 'Invalid session token',
+      type: 'auth_error',
+      detail: error instanceof Error ? error.message : 'Token verification failed'
+    });
   }
 };
 
@@ -51,8 +80,15 @@ export const validateAuth = async (req: AuthRequest, res: Response, next: NextFu
 export const ensureUserExists = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.auth?.userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
+      console.error('No auth.userId in request');
+      return res.status(401).json({ 
+        error: 'Unauthorized',
+        type: 'auth_error',
+        detail: 'Missing user ID in request'
+      });
     }
+
+    console.log('Checking if user exists:', req.auth.userId);
 
     // Check if user exists in our database
     const existingUser = await db.query.users.findFirst({
@@ -60,9 +96,15 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
     });
 
     if (!existingUser) {
+      console.log('User not found in database, fetching from Clerk');
       try {
         // Get user details from Clerk
         const clerkUser = await clerk.users.getUser(req.auth.userId);
+        console.log('Clerk user details:', {
+          id: clerkUser.id,
+          username: clerkUser.username,
+          email: clerkUser.emailAddresses[0]?.emailAddress
+        });
         
         // Try to find user one more time before creating
         const user = await db.query.users.findFirst({
@@ -70,6 +112,7 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
         });
 
         if (!user) {
+          console.log('Creating new user in database');
           // Create new user
           await db.transaction(async (tx) => {
             await tx.insert(users).values({
@@ -78,6 +121,9 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
               username: clerkUser.username || 'user',
             });
           });
+          console.log('User created successfully');
+        } else {
+          console.log('User was created by another request');
         }
       } catch (error: any) {
         // If error is not a unique violation, return 500

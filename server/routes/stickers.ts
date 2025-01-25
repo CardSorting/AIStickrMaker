@@ -21,6 +21,18 @@ const upload = multer({
 // Upload and analyze image
 router.post("/upload", upload.single('image'), async (req: AuthRequest, res) => {
   try {
+    if (!req.auth?.userId) {
+      console.error('Upload request missing auth:', {
+        headers: req.headers,
+        auth: req.auth
+      });
+      return res.status(401).json({ 
+        error: 'Unauthorized',
+        type: 'auth_error',
+        detail: 'Authentication required'
+      });
+    }
+
     if (!req.file) {
       return res.status(400).send("No image file uploaded");
     }
@@ -31,8 +43,9 @@ router.post("/upload", upload.single('image'), async (req: AuthRequest, res) => 
     // Analyze image using OpenAI Vision
     const generatedPrompt = await analyzeImage(base64Image);
 
+    console.log('Generating sticker from uploaded image for user:', req.auth.userId);
     // Get user's UUID from their Clerk ID
-    const userUUID = await getUserUUID(req.auth!.userId);
+    const userUUID = await getUserUUID(req.auth.userId);
 
     // Create a pending sticker record
     const result = await db.insert(stickers).values({
@@ -63,6 +76,18 @@ router.post("/upload", upload.single('image'), async (req: AuthRequest, res) => 
 // Generate sticker from prompt
 router.post("/generate", async (req: AuthRequest, res) => {
   try {
+    if (!req.auth?.userId) {
+      console.error('Generate request missing auth:', {
+        headers: req.headers,
+        auth: req.auth
+      });
+      return res.status(401).json({ 
+        error: 'Unauthorized',
+        type: 'auth_error',
+        detail: 'Authentication required'
+      });
+    }
+
     const { prompt } = req.body;
 
     if (!prompt) {
@@ -70,7 +95,8 @@ router.post("/generate", async (req: AuthRequest, res) => {
     }
 
     try {
-      const userUUID = await getUserUUID(req.auth!.userId);
+      console.log('Generating sticker from prompt for user:', req.auth.userId);
+      const userUUID = await getUserUUID(req.auth.userId);
 
       const result = await db.insert(stickers).values({
         prompt: prompt,
@@ -124,7 +150,20 @@ router.get("/job/:jobId", async (req: AuthRequest, res) => {
 // Get recent stickers
 router.get("/recent", async (req: AuthRequest, res) => {
   try {
-    const userUUID = await getUserUUID(req.auth!.userId);
+    if (!req.auth?.userId) {
+      console.error('Recent stickers request missing auth:', {
+        headers: req.headers,
+        auth: req.auth
+      });
+      return res.status(401).json({ 
+        error: 'Unauthorized',
+        type: 'auth_error',
+        detail: 'Authentication required'
+      });
+    }
+
+    console.log('Fetching recent stickers for user:', req.auth.userId);
+    const userUUID = await getUserUUID(req.auth.userId);
     
     const recentStickers = await db.query.stickers.findMany({
       orderBy: [desc(stickers.createdAt)],
@@ -191,8 +230,21 @@ router.get("/:id/image", async (req, res) => {
 // Like sticker
 router.post("/:id/like", async (req: AuthRequest, res) => {
   try {
+    if (!req.auth?.userId) {
+      console.error('Like request missing auth:', {
+        headers: req.headers,
+        auth: req.auth
+      });
+      return res.status(401).json({ 
+        error: 'Unauthorized',
+        type: 'auth_error',
+        detail: 'Authentication required'
+      });
+    }
+
     const stickerId = req.params.id;
-    const userUUID = await getUserUUID(req.auth!.userId);
+    console.log('Liking sticker:', stickerId, 'for user:', req.auth.userId);
+    const userUUID = await getUserUUID(req.auth.userId);
 
     await db.insert(likes)
       .values({
@@ -211,8 +263,21 @@ router.post("/:id/like", async (req: AuthRequest, res) => {
 // Unlike sticker
 router.delete("/:id/like", async (req: AuthRequest, res) => {
   try {
+    if (!req.auth?.userId) {
+      console.error('Unlike request missing auth:', {
+        headers: req.headers,
+        auth: req.auth
+      });
+      return res.status(401).json({ 
+        error: 'Unauthorized',
+        type: 'auth_error',
+        detail: 'Authentication required'
+      });
+    }
+
     const stickerId = req.params.id;
-    const userUUID = await getUserUUID(req.auth!.userId);
+    console.log('Unliking sticker:', stickerId, 'for user:', req.auth.userId);
+    const userUUID = await getUserUUID(req.auth.userId);
 
     await db.delete(likes)
       .where(
