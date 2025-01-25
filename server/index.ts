@@ -18,13 +18,19 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { createSecurityModule } from "./modules/SecurityModule";
-import { authModule } from "./middleware/auth";
+import { createClient } from '@supabase/supabase-js';
 
 const app = express();
 
 // Initialize modules with current environment
 const environment = app.get('env');
 const securityModule = createSecurityModule(environment);
+
+// Initialize Supabase client for auth
+const supabase = createClient(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_KEY!
+);
 
 // Only apply CSP in production
 if (environment === 'production') {
@@ -34,8 +40,18 @@ if (environment === 'production') {
 // Make auth data available to all routes
 app.use(async (req: Request, _res: Response, next: NextFunction) => {
   try {
-    const getAuthData = authModule.getAuthData();
-    req.auth = await getAuthData(req);
+    const token = req.headers.authorization?.split(' ')[1];
+    if (token) {
+      const { data: { user } } = await supabase.auth.getUser(token);
+      if (user) {
+        req.auth = {
+          userId: user.id,
+          sessionId: user.id,
+          isAuthenticated: true,
+          metadata: user.user_metadata
+        };
+      }
+    }
     next();
   } catch (error) {
     console.error('Error setting auth data:', error);

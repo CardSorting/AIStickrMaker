@@ -1,26 +1,24 @@
 import { Request, Response, NextFunction } from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { rateLimit } from 'express-rate-limit';
-
-export interface AuthRequest extends Request {
-  auth?: {
-    userId: string;
-    sessionId?: string;
-    isAuthenticated: boolean;
-    metadata?: Record<string, any>;
-  };
-}
+import { AuthMetadata } from '../types/auth';
 
 class SupabaseAuthMiddleware {
-  private supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_KEY! // Using service key for admin operations
-  );
+  private supabase;
 
   private static instance: SupabaseAuthMiddleware;
   private initialized = false;
 
-  private constructor() {}
+  private constructor() {
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
+
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error('Missing Supabase credentials in environment variables');
+    }
+
+    this.supabase = createClient(supabaseUrl, supabaseKey);
+  }
 
   static getInstance(): SupabaseAuthMiddleware {
     if (!SupabaseAuthMiddleware.instance) {
@@ -30,7 +28,7 @@ class SupabaseAuthMiddleware {
   }
 
   initialize(): void {
-    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) {
+    if (!process.env.SUPABASE_URL || !(process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY)) {
       throw new Error('Missing Supabase credentials in environment variables');
     }
     this.initialized = true;
@@ -87,7 +85,7 @@ class SupabaseAuthMiddleware {
 
     return [
       authLimiter,
-      async (req: AuthRequest, res: Response, next: NextFunction) => {
+      async (req: Request, res: Response, next: NextFunction) => {
         try {
           const token = req.headers.authorization?.split(' ')[1];
           
@@ -106,7 +104,7 @@ class SupabaseAuthMiddleware {
             sessionId: validation.sessionId,
             isAuthenticated: true,
             metadata: validation.user.user_metadata
-          };
+          } as AuthMetadata;
 
           // If token was refreshed, send new token in response header
           if (validation.newToken) {

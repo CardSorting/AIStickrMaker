@@ -74,14 +74,12 @@ function Router() {
 
 function App() {
   return (
-    <AuthErrorBoundary>
-      <SupabaseAuthProvider>
-        <QueryClientProvider client={queryClient}>
-          <Router />
-          <Toaster />
-        </QueryClientProvider>
-      </SupabaseAuthProvider>
-    </AuthErrorBoundary>
+    <SupabaseAuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <Router />
+        <Toaster />
+      </QueryClientProvider>
+    </SupabaseAuthProvider>
   );
 }
 

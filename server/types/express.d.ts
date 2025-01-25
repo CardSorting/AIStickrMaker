@@ -1,16 +1,9 @@
-import { Request } from 'express';
+import { AuthMetadata } from './auth';
 
 declare global {
   namespace Express {
     interface Request {
-      auth?: {
-        userId: string;
-        sessionId?: string;  // Make sessionId optional
-        isAuthenticated: boolean;
-      };
+      auth?: AuthMetadata;
     }
   }
 }
-
-// Need to export something to make it a module
-export {};
