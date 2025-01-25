@@ -1,3 +1,19 @@
+export interface Comment {
+  id: string;
+  profileId: string;
+  authorId?: string;
+  content: string;
+  parentId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  author?: {
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+  replies?: Comment[];
+}
+
 export interface Profile {
   id: string;
   userId: string;
@@ -19,6 +35,15 @@ export interface VoteResponse {
   success: boolean;
   voteCount: number;
   userVote: VoteType | null;
+}
+
+export interface CommentResponse {
+  success: boolean;
+  comment: Comment;
+}
+
+export interface CommentsResponse {
+  comments: Comment[];
 }
 
 export interface SocialSticker {

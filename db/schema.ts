@@ -64,6 +64,16 @@ export const likes = pgTable("likes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Comment rate limits table for IP-based rate limiting
+export const commentRateLimits = pgTable("comment_rate_limits", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ipAddress: text("ip_address").notNull(),
+  lastCommentAt: timestamp("last_comment_at").defaultNow().notNull(),
+  commentCount: integer("comment_count").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const usersRelations = relations(users, ({ many, one }) => ({
   stickers: many(stickers),
   profile: one(profiles, {
@@ -134,7 +144,37 @@ export const profileVotesRelations = relations(profileVotes, ({ one }) => ({
   }),
 }));
 
+// Comments table for user profile discussions
+export const comments = pgTable("comments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  authorId: uuid("author_id").references(() => users.id), // Made optional
+  content: text("content").notNull(),
+  parentId: uuid("parent_id"),
+  ipAddress: text("ip_address"), // Added for rate limiting
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const commentsRelations = relations(comments, ({ one, many }) => ({
+  profile: one(profiles, {
+    fields: [comments.profileId],
+    references: [profiles.id],
+  }),
+  author: one(users, {
+    fields: [comments.authorId],
+    references: [users.id],
+  }),
+  parent: one(comments, {
+    fields: [comments.parentId],
+    references: [comments.id],
+  }),
+  replies: many(comments, { relationName: "parent" }),
+}));
+
 // Schema validation
+export const insertCommentSchema = createInsertSchema(comments);
+export const selectCommentSchema = createSelectSchema(comments);
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export const insertStickerSchema = createInsertSchema(stickers);
@@ -145,6 +185,8 @@ export const insertLikeSchema = createInsertSchema(likes);
 export const selectLikeSchema = createSelectSchema(likes);
 export const insertFollowSchema = createInsertSchema(follows);
 export const selectFollowSchema = createSelectSchema(follows);
+export const insertCommentRateLimitSchema = createInsertSchema(commentRateLimits);
+export const selectCommentRateLimitSchema = createSelectSchema(commentRateLimits);
 
 // Types
 export type InsertUser = typeof users.$inferInsert;
@@ -159,3 +201,7 @@ export type InsertFollow = typeof follows.$inferInsert;
 export type SelectFollow = typeof follows.$inferSelect;
 export type InsertProfileVote = typeof profileVotes.$inferInsert;
 export type SelectProfileVote = typeof profileVotes.$inferSelect;
+export type InsertComment = typeof comments.$inferInsert;
+export type SelectComment = typeof comments.$inferSelect;
+export type InsertCommentRateLimit = typeof commentRateLimits.$inferInsert;
+export type SelectCommentRateLimit = typeof commentRateLimits.$inferSelect;

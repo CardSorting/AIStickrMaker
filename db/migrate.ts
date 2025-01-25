@@ -30,7 +30,10 @@ async function migrate() {
     const migrationFiles = [
       "0000_broad_purple_man.sql",
       "0001_outstanding_zaladane.sql",
-      "0002_tough_namorita.sql"
+      "0002_tough_namorita.sql",
+      "0003_add_display_name.sql",
+      "0004_add_profile_votes.sql",
+      "0005_add_comments.sql"
     ];
 
     for (const migrationFile of migrationFiles) {

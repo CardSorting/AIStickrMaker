@@ -137,6 +137,29 @@ export async function discoverUsers(cursor?: string, token?: string) {
   return response.json();
 }
 
+export async function getComments(profileId: string) {
+  const response = await fetch(`/api/comments/profiles/${profileId}/comments`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch comments');
+  }
+  return response.json();
+}
+
+export async function createComment(profileId: string, content: string, parentId?: string) {
+  const response = await fetch(`/api/comments/profiles/${profileId}/comments`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ content, parentId }),
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to create comment');
+  }
+  return response.json();
+}
+
 // Hook for components to use the API with auth
 export function useApi() {
   const { getToken } = useAuth();
@@ -237,6 +260,12 @@ export function useApi() {
         throw new Error('Authentication required');
       }
       return discoverUsers(cursor, token);
+    },
+    getComments: async (profileId: string) => {
+      return getComments(profileId);
+    },
+    createComment: async (profileId: string, content: string, parentId?: string) => {
+      return createComment(profileId, content, parentId);
     },
     voteProfile: async (profileId: string, voteType: 'upvote' | 'downvote') => {
       const token = await getToken();
