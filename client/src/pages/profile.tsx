@@ -18,14 +18,14 @@ export default function Profile() {
     );
   }
 
-  // Only fetch profile data if we have a userId and auth is loaded
-  const social = userId ? useSocial(userId) : null;
-  const profile = social?.profile;
-  const isLoading = social?.isLoading ?? false;
+  // Always call hooks at the top level
+  const social = useSocial(userId);
+  const profile = social.profile;
+  const isLoading = social.isLoading;
   
   if (!userId) return null;
   
-  if (isLoading || !social) {
+  if (isLoading) {
     return (
       <div className="container py-8 flex justify-center">
         <Loader2 className="h-6 w-6 animate-spin" />
@@ -33,7 +33,7 @@ export default function Profile() {
     );
   }
   
-  if (!profile) return null;
+  if (!profile || !userId) return null;
   
   return (
     <div className="container py-8 space-y-8">

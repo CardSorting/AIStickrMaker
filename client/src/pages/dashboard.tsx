@@ -17,17 +17,17 @@ export default function Dashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const api = useApi();
   
-  // Only fetch social data when user is signed in
-  const social = isSignedIn ? useSocial() : null;
-  const recentStickers = social?.recentStickers;
-  const isLoading = social?.isLoading ?? false;
-  const error = social?.error;
-  const refetchRecent = social?.refetchRecent ?? (() => Promise.resolve());
+  // Always call hooks at the top level
+  const social = useSocial();
+  const stickers = isSignedIn ? social.stickers : [];
+  const isLoading = isSignedIn ? social.isLoading : false;
+  const error = isSignedIn ? social.error : null;
+  const refetchStickers = isSignedIn ? social.refetchStickers : () => Promise.resolve();
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => api.uploadImage(file),
     onSuccess: () => {
-      refetchRecent();
+      refetchStickers();
       toast({
         title: "Image uploaded!",
         description: "Your image has been analyzed and converted to a sticker.",
@@ -66,7 +66,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (status === "completed") {
       // Refetch first to ensure we have the latest data
-      refetchRecent().then(() => {
+      refetchStickers().then(() => {
         // Show success toast after a small delay
         setTimeout(() => {
           toast({
@@ -76,7 +76,7 @@ export default function Dashboard() {
         }, 500);
       });
     }
-  }, [status, toast, refetchRecent]);
+  }, [status, toast, refetchStickers]);
 
   // Optimistically update UI on status changes
   useEffect(() => {
@@ -88,12 +88,12 @@ export default function Dashboard() {
     if (shouldRefetch) {
       // Add a small delay to ensure backend is ready
       const timer = setTimeout(() => {
-        refetchRecent();
+        refetchStickers();
       }, 1000);
       
       return () => clearTimeout(timer);
     }
-  }, [status, progress, refetchRecent]);
+  }, [status, progress, refetchStickers]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -214,11 +214,11 @@ export default function Dashboard() {
                 <p className="text-muted-foreground mb-4">
                   {error instanceof Error ? error.message : "Failed to load stickers"}
                 </p>
-                <Button onClick={() => refetchRecent()}>Try Again</Button>
+                <Button onClick={() => refetchStickers()}>Try Again</Button>
               </div>
             ) : (
               <StickerGrid
-                stickers={(recentStickers && 'stickers' in recentStickers) ? recentStickers.stickers : []}
+                stickers={stickers}
                 onDownload={handleDownload}
               />
             )}

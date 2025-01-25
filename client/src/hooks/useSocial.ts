@@ -22,7 +22,7 @@ export function useSocial(profileUserId?: string) {
   } = useQuery<Profile>({
     queryKey: [`/api/profile/${profileUserId || currentUserId}`],
     queryFn: () => api.getProfile(profileUserId || currentUserId!),
-    enabled: isAuthLoaded && !!currentUserId && (!!profileUserId || !!currentUserId),
+    enabled: isAuthLoaded && !!currentUserId && !!getToken,
     retry: (failureCount, error) => {
       if (error.message === "Authentication required") {
         return false; // Don't retry auth failures
@@ -58,7 +58,7 @@ export function useSocial(profileUserId?: string) {
   } = useQuery<StickersResponse>({
     queryKey: [`/api/stickers/user/${profileUserId || currentUserId}`],
     queryFn: () => api.getUserStickers(profileUserId || currentUserId!),
-    enabled: isAuthLoaded && !!currentUserId && !!getToken && (!!profileUserId || !!currentUserId),
+    enabled: isAuthLoaded && !!currentUserId && !!getToken,
     retry: (failureCount, error) => {
       if (error.message === "Authentication required") {
         return false; // Don't retry auth failures
