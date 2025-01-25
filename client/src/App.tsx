@@ -6,6 +6,8 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { lazy, Suspense } from "react";
 import { SupabaseAuthProvider, useAuth } from "@/providers/SupabaseAuthProvider";
+import { AuthErrorBoundary } from "@/components/auth/AuthErrorBoundary";
+import { AuthLoadingState } from "@/components/auth/AuthLoadingState";
 
 // Lazy load pages
 const NotFound = lazy(() => import("@/pages/not-found"));
@@ -23,11 +25,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const [, setLocation] = useLocation();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
+    return <AuthLoadingState message="Verifying authentication..." />;
   }
 
   if (!user) {
@@ -35,7 +33,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  return <>{children}</>;
+  return <AuthErrorBoundary>{children}</AuthErrorBoundary>;
+}
+
+function PageLoadingFallback() {
+  return <AuthLoadingState message="Loading page..." />;
 }
 
 function Router() {
@@ -43,11 +45,7 @@ function Router() {
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1">
-        <Suspense fallback={
-          <div className="flex items-center justify-center h-full">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        }>
+        <Suspense fallback={<PageLoadingFallback />}>
           <Switch>
             <Route path="/" component={Landing} />
             <Route path="/dashboard">
@@ -76,12 +74,14 @@ function Router() {
 
 function App() {
   return (
-    <SupabaseAuthProvider>
-      <QueryClientProvider client={queryClient}>
-        <Router />
-        <Toaster />
-      </QueryClientProvider>
-    </SupabaseAuthProvider>
+    <AuthErrorBoundary>
+      <SupabaseAuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <Router />
+          <Toaster />
+        </QueryClientProvider>
+      </SupabaseAuthProvider>
+    </AuthErrorBoundary>
   );
 }
 
