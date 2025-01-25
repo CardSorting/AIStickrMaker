@@ -27,16 +27,15 @@ if (missingEnvVars.length > 0) {
 async function migrate() {
   try {
     // Read the migration file
-    const migrationContent = readFileSync(
-      join(__dirname, "..", "migrations", "0002_tough_namorita.sql"),
-      "utf-8"
-    );
+    const migrationFile = process.argv[2] || "0005_migrate_to_supabase.sql";
+    const migrationPath = join(__dirname, "..", "migrations", migrationFile);
     
-    // Split the migration into separate statements
-    const statements = migrationContent
-      .split("--> statement-breakpoint")
-      .map(s => s.trim())
-      .filter(s => s.length > 0);
+    console.log(`Running migration: ${migrationFile}`);
+    
+    const migrationContent = readFileSync(migrationPath, "utf-8");
+    
+    // For DO blocks, execute as a single statement
+    const statements = [migrationContent.trim()];
     
     console.log(`Found ${statements.length} statements to execute`);
     
