@@ -1,100 +1,102 @@
-import 'dotenv/config';
-import { db } from ".";
-import { sql } from "drizzle-orm";
-import { readFileSync } from "fs";
-import { join, dirname } from "path";
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate as drizzleMigrate } from 'drizzle-orm/node-postgres/migrator';
+import pkg from 'pg';
+const { Pool } = pkg;
+import { join } from 'path';
 import { fileURLToPath } from 'url';
+import { promises as fs } from 'fs';
 
+// Get the directory path of the current module
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
-// Verify required environment variables
-const requiredEnvVars = [
-  'DATABASE_HOST',
-  'DATABASE_PORT',
-  'DATABASE_NAME',
-  'DATABASE_USER',
-  'DATABASE_PASSWORD'
-];
+let pool: pkg.Pool;
 
-const missingEnvVars = requiredEnvVars.filter(varName => !process.env[varName]);
-if (missingEnvVars.length > 0) {
-  console.error('Missing required environment variables:', missingEnvVars.join(', '));
-  console.error('Please check your .env file');
-  process.exit(1);
+// First try using DATABASE_URL if available
+if (process.env.DATABASE_URL) {
+  console.log('Using DATABASE_URL for connection');
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false // Allow self-signed certificates
+    }
+  });
+} else {
+  // Fall back to individual config variables
+  const requiredEnvVars = {
+    DATABASE_HOST: process.env.DATABASE_HOST,
+    DATABASE_PORT: process.env.DATABASE_PORT,
+    DATABASE_NAME: process.env.DATABASE_NAME,
+    DATABASE_USER: process.env.DATABASE_USER,
+    DATABASE_PASSWORD: process.env.DATABASE_PASSWORD
+  };
+
+  const missingEnvVars = Object.entries(requiredEnvVars)
+    .filter(([_, value]) => !value)
+    .map(([key]) => key);
+
+  if (missingEnvVars.length > 0) {
+    throw new Error(
+      `Missing required environment variables: ${missingEnvVars.join(', ')}\n` +
+      'Please ensure all database configuration variables are set in your .env file'
+    );
+  }
+
+  pool = new Pool({
+    host: process.env.DATABASE_HOST as string,
+    port: parseInt(process.env.DATABASE_PORT as string),
+    database: process.env.DATABASE_NAME as string,
+    user: process.env.DATABASE_USER as string,
+    password: process.env.DATABASE_PASSWORD as string,
+    ssl: {
+      rejectUnauthorized: false // Allow self-signed certificates
+    }
+  });
 }
 
-async function migrate() {
+// Log successful connection
+console.log('Database configuration loaded successfully');
+
+// Main migration function
+const migrate = async () => {
   try {
-    // Get all migration files from the migrations directory
-    const migrationsDir = join(__dirname, "..", "migrations");
+    const db = drizzle(pool);
     
-    interface JournalEntry {
-      idx: number;
-      tag: string;
-      version: string;
-      when: number;
-      breakpoints: boolean;
-      snapshotId?: string;
-    }
+    // Get list of migration files
+    const migrationsFolder = join(__dirname, '..', 'migrations');
+    const files = await fs.readdir(migrationsFolder);
+    const sqlFiles = files.filter(f => f.endsWith('.sql'));
 
-    interface Journal {
-      version: string;
-      dialect: string;
-      entries: JournalEntry[];
-    }
-
-    const journalContent = readFileSync(join(migrationsDir, "meta", "_journal.json"), "utf-8");
-    const journal = JSON.parse(journalContent) as Journal;
-    const migrationFiles = journal.entries
-      .sort((a, b) => a.idx - b.idx)
-      .map(entry => `${entry.tag}.sql`);
-
-    for (const migrationFile of migrationFiles) {
-      console.log(`\nProcessing migration: ${migrationFile}`);
+    // Process each migration file
+    for (const file of sqlFiles) {
+      console.log(`\nProcessing migration: ${file}`);
       
-      // Read the migration file
-      const migrationContent = readFileSync(
-        join(__dirname, "..", "migrations", migrationFile),
-        "utf-8"
-      );
-      
-      // Split the migration into separate statements
+      // Read migration content
+      const migrationPath = join(migrationsFolder, file);
+      const migrationContent = await fs.readFile(migrationPath, 'utf8');
+
+      // Split into individual statements
       const statements = migrationContent
-        .split("--> statement-breakpoint")
+        .split(';')
         .map(s => s.trim())
         .filter(s => s.length > 0);
-      
+
       console.log(`Found ${statements.length} statements to execute`);
-    
+
       // Execute each statement
       for (const statement of statements) {
-        try {
-          await db.execute(sql.raw(statement));
-          console.log("Executed:", statement.split("\n")[0]); // Log first line of each statement
-        } catch (error: any) {  // Type as any since we're checking for message property
-          // If the error is about relations already existing, we can continue
-          if (error?.message?.includes('already exists')) {
-            console.log("Skipping: Relation already exists");
-            continue;
-          }
-          throw error;
-        }
+        await pool.query(statement);
       }
-      
-      console.log(`Migration ${migrationFile} completed successfully`);
     }
-    
-    console.log("\nAll migrations completed successfully");
-  } catch (error) {
-    console.error("Migration failed:", error);
-    process.exit(1);
-  } finally {
-    process.exit(0);
-  }
-}
 
-migrate().catch(error => {
-  console.error("Migration failed:", error);
-  process.exit(1);
-});
+    console.log('\nAll migrations completed successfully');
+  } catch (error) {
+    console.error('Migration failed:', error);
+    throw error;
+  } finally {
+    await pool.end();
+  }
+};
+
+// Run migrations
+migrate().catch(console.error);
