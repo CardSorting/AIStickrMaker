@@ -33,7 +33,8 @@ async function migrate() {
       "0002_tough_namorita.sql",
       "0003_add_display_name.sql",
       "0004_add_profile_votes.sql",
-      "0005_add_comments.sql"
+      "0005_add_comments.sql",
+      "0008_combine_comment_changes.sql"
     ];
 
     for (const migrationFile of migrationFiles) {
