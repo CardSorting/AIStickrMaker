@@ -3,8 +3,9 @@ import { Comment } from "@/types/social";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageCircle, Reply, ThumbsUp, ThumbsDown, Loader2 } from "lucide-react";
+import { MessageCircle, Reply, ThumbsUp, ThumbsDown, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 
 interface CommentSectionProps {
@@ -48,6 +49,17 @@ export function CommentSection({
     setReplyContent("");
   };
 
+  const { toast } = useToast();
+
+  const handleVoteError = (error: Error) => {
+    toast({
+      title: "Vote Failed",
+      description: error.message || "Failed to update vote. Please try again.",
+      variant: "destructive",
+      duration: 3000
+    });
+  };
+
   const renderComment = (comment: Comment, isReply = false) => {
     const isReplying = replyingToId === comment.id;
     const isAnonymous = !comment.author;
@@ -65,13 +77,17 @@ export function CommentSection({
                   "hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors",
                   comment.userVote === 'upvote' && "bg-green-100 hover:bg-green-200 dark:bg-green-900/50 dark:hover:bg-green-900/70 text-green-700 dark:text-green-400"
                 )}
-                onClick={(e) => {
+                onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   if (onVote && onRemoveVote) {
-                    comment.userVote === 'upvote'
-                      ? onRemoveVote(comment.id)
-                      : onVote(comment.id, 'upvote');
+                    try {
+                      await (comment.userVote === 'upvote'
+                        ? onRemoveVote(comment.id)
+                        : onVote(comment.id, 'upvote'));
+                    } catch (error) {
+                      handleVoteError(error as Error);
+                    }
                   }
                 }}
                 disabled={isVoting}
@@ -99,13 +115,17 @@ export function CommentSection({
                   "hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors",
                   comment.userVote === 'downvote' && "bg-red-100 hover:bg-red-200 dark:bg-red-900/50 dark:hover:bg-red-900/70 text-red-700 dark:text-red-400"
                 )}
-                onClick={(e) => {
+                onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   if (onVote && onRemoveVote) {
-                    comment.userVote === 'downvote'
-                      ? onRemoveVote(comment.id)
-                      : onVote(comment.id, 'downvote');
+                    try {
+                      await (comment.userVote === 'downvote'
+                        ? onRemoveVote(comment.id)
+                        : onVote(comment.id, 'downvote'));
+                    } catch (error) {
+                      handleVoteError(error as Error);
+                    }
                   }
                 }}
                 disabled={isVoting}

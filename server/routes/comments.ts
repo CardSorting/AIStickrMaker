@@ -2,8 +2,16 @@ import { Router } from "express";
 import { db } from "@db";
 import { comments, profiles, commentVotes } from "@db/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { commentRateLimit } from "../middleware/rateLimit";
+import { commentRateLimit, rateLimit } from "../middleware/rateLimit";
 import { Request } from "express";
+
+// Create vote rate limiter - 10 votes per minute
+const voteRateLimit = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 10,
+  message: "Too many vote attempts, please try again later"
+});
+
 import { requireAuth, type AuthRequest } from "../middleware/auth";
 import { getUserUUID } from "../utils/auth";
 
@@ -14,7 +22,7 @@ interface RateLimitRequest extends Request {
 const router = Router();
 
 // Vote on a comment
-router.post("/:commentId/vote", ...requireAuth, async (req: AuthRequest, res) => {
+router.post("/:commentId/vote", ...requireAuth, voteRateLimit, async (req: AuthRequest, res) => {
   try {
     const { voteType } = req.body;
     const commentId = req.params.commentId;
@@ -87,7 +95,7 @@ router.post("/:commentId/vote", ...requireAuth, async (req: AuthRequest, res) =>
 });
 
 // Remove vote from a comment
-router.delete("/:commentId/vote", ...requireAuth, async (req: AuthRequest, res) => {
+router.delete("/:commentId/vote", ...requireAuth, voteRateLimit, async (req: AuthRequest, res) => {
   try {
     const commentId = req.params.commentId;
     

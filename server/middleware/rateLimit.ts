@@ -2,6 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import { db } from '../../db';
 import { commentRateLimits } from '../../db/schema';
 import { eq, and, sql } from 'drizzle-orm';
+import rateLimit from 'express-rate-limit';
+
+// Export the rate limit middleware creator
+export { rateLimit };
 
 const RATE_LIMIT = 5; // Max comments per minute
 const COOLDOWN_MS = 60 * 1000; // 1 minute cooldown
@@ -25,7 +29,7 @@ const getClientIp = (req: RateLimitRequest): string => {
          'unknown';
 };
 
-// Rate limiting middleware
+// Comment specific rate limiting middleware
 export const commentRateLimit = async (req: RateLimitRequest, res: Response, next: NextFunction) => {
   if (req.method !== 'POST') {
     return next();
