@@ -9,9 +9,15 @@ const stateManager = new DbStateManager();
 const jobProcessor = new ImageJobProcessor();
 const eventHandler = new QueueEventHandler(stateManager);
 
+// Verify Redis URL is available
+const REDIS_URL = process.env.REDIS_URL;
+if (!REDIS_URL) {
+  throw new Error('REDIS_URL environment variable is required');
+}
+
 // Initialize the queue service with Redis connection
 const queueService = new BullQueueService(
-  'redis://default:nzDuiZXrnmZBgqBfnUSspflmdkSqeieL@monorail.proxy.rlwy.net:56706',
+  REDIS_URL,
   jobProcessor,
   eventHandler
 );

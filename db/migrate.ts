@@ -26,27 +26,49 @@ if (missingEnvVars.length > 0) {
 
 async function migrate() {
   try {
-    // Read the migration file
-    const migrationContent = readFileSync(
-      join(__dirname, "..", "migrations", "0002_tough_namorita.sql"),
-      "utf-8"
-    );
+    // Get all migration files
+    const migrationFiles = [
+      "0000_broad_purple_man.sql",
+      "0001_outstanding_zaladane.sql",
+      "0002_tough_namorita.sql"
+    ];
+
+    for (const migrationFile of migrationFiles) {
+      console.log(`\nProcessing migration: ${migrationFile}`);
+      
+      // Read the migration file
+      const migrationContent = readFileSync(
+        join(__dirname, "..", "migrations", migrationFile),
+        "utf-8"
+      );
+      
+      // Split the migration into separate statements
+      const statements = migrationContent
+        .split("--> statement-breakpoint")
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+      
+      console.log(`Found ${statements.length} statements to execute`);
     
-    // Split the migration into separate statements
-    const statements = migrationContent
-      .split("--> statement-breakpoint")
-      .map(s => s.trim())
-      .filter(s => s.length > 0);
-    
-    console.log(`Found ${statements.length} statements to execute`);
-    
-    // Execute each statement
-    for (const statement of statements) {
-      await db.execute(sql.raw(statement));
-      console.log("Executed:", statement.split("\n")[0]); // Log first line of each statement
+      // Execute each statement
+      for (const statement of statements) {
+        try {
+          await db.execute(sql.raw(statement));
+          console.log("Executed:", statement.split("\n")[0]); // Log first line of each statement
+        } catch (error: any) {  // Type as any since we're checking for message property
+          // If the error is about relations already existing, we can continue
+          if (error?.message?.includes('already exists')) {
+            console.log("Skipping: Relation already exists");
+            continue;
+          }
+          throw error;
+        }
+      }
+      
+      console.log(`Migration ${migrationFile} completed successfully`);
     }
     
-    console.log("Migration completed successfully");
+    console.log("\nAll migrations completed successfully");
   } catch (error) {
     console.error("Migration failed:", error);
     process.exit(1);
