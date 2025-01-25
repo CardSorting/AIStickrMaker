@@ -1,5 +1,5 @@
-import Queue from "bull";
-import { IQueueService, JobData, JobStatus, IJobProcessor, IQueueEventHandler } from "../interfaces/IQueueService";
+import Queue, { Job } from "bull";
+import { IQueueService, JobData, JobStatus, IJobProcessor, IQueueEventHandler } from "../interfaces/IQueueService.js";
 import IORedis from "ioredis";
 import type { RedisOptions } from "ioredis";
 
@@ -95,7 +95,7 @@ export class BullQueueService implements IQueueService {
       this.reconnectAttempts = 0;
     });
 
-    redisClient.on('error', (error) => {
+    redisClient.on('error', (error: Error) => {
       console.error('Redis client error:', error);
       this.reconnectAttempts++;
       if (this.reconnectAttempts > MAX_RECONNECT_ATTEMPTS) {
@@ -112,7 +112,7 @@ export class BullQueueService implements IQueueService {
     });
 
     // Set up job processing with circuit breaker
-    this.queue.process(async (job) => {
+    this.queue.process(async (job: Job<JobData>) => {
       if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN) {
         throw new Error('Circuit breaker is open - Redis connection is unstable');
       }
@@ -120,7 +120,7 @@ export class BullQueueService implements IQueueService {
     });
 
     // Set up event handlers with enhanced error tracking
-    this.queue.on("completed", async (job, result) => {
+    this.queue.on("completed", async (job: Job<JobData>, result) => {
       const status: JobStatus = {
         id: job.id.toString(),
         state: 'completed',
@@ -130,7 +130,7 @@ export class BullQueueService implements IQueueService {
       await this.eventHandler.onCompleted(job, result);
     });
 
-    this.queue.on("failed", async (job, error) => {
+    this.queue.on("failed", async (job: Job<JobData>, error: Error) => {
       const status: JobStatus = {
         id: job.id.toString(),
         state: 'failed',
@@ -138,16 +138,16 @@ export class BullQueueService implements IQueueService {
         failedReason: error.message,
       };
       this.cacheJobStatus(job.id.toString(), status);
-      
+
       // Track Redis-specific errors
       if (error.name === 'IORedisError' || error.message.includes('ECONNRESET')) {
         this.handleCircuitBreaker('failure');
       }
-      
+
       await this.eventHandler.onFailed(job, error);
     });
 
-    this.queue.on("progress", async (job, progress) => {
+    this.queue.on("progress", async (job: Job<JobData>, progress) => {
       const status: JobStatus = {
         id: job.id.toString(),
         state: 'active',
@@ -158,7 +158,7 @@ export class BullQueueService implements IQueueService {
     });
 
     // Enhanced error handling for the queue
-    this.queue.on("error", (error) => {
+    this.queue.on("error", (error: Error) => {
       console.error("Queue error:", error);
       if (error.message.includes('ECONNRESET') || error.message.includes('Redis connection lost')) {
         this.handleCircuitBreaker('failure');
@@ -172,7 +172,7 @@ export class BullQueueService implements IQueueService {
         await this.queue.pause(true);
         await this.queue.close();
         console.log('Queue shut down successfully');
-      } catch (error) {
+      } catch (error: unknown) {
         console.error('Error during queue shutdown:', error);
       }
     });
@@ -180,11 +180,11 @@ export class BullQueueService implements IQueueService {
 
   private handleCircuitBreaker(event: 'success' | 'failure'): void {
     const now = Date.now();
-    
+
     if (event === 'failure') {
       this.circuitBreaker.failureCount++;
       this.circuitBreaker.lastFailureTime = now;
-      
+
       if (this.circuitBreaker.failureCount >= 5 && this.circuitBreaker.state === CIRCUIT_STATES.CLOSED) {
         console.log('Circuit breaker opening due to multiple failures');
         this.circuitBreaker.state = CIRCUIT_STATES.OPEN;
@@ -197,9 +197,9 @@ export class BullQueueService implements IQueueService {
         this.circuitBreaker.failureCount = 0;
       }
     }
-    
+
     // Check if we should move to half-open state
-    if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN && 
+    if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN &&
         now >= this.circuitBreaker.halfOpenTime) {
       console.log('Circuit breaker moving to half-open state');
       this.circuitBreaker.state = CIRCUIT_STATES.HALF_OPEN;
@@ -210,15 +210,15 @@ export class BullQueueService implements IQueueService {
     if (this.circuitBreaker.state === CIRCUIT_STATES.OPEN) {
       throw new Error('Service temporarily unavailable due to connection issues');
     }
-    
+
     try {
       const job = await this.queue.add(data);
       if (this.circuitBreaker.state === CIRCUIT_STATES.HALF_OPEN) {
         this.handleCircuitBreaker('success');
       }
       return job.id.toString();
-    } catch (error) {
-      if (error instanceof Error && 
+    } catch (error: unknown) {
+      if (error instanceof Error &&
           (error.message.includes('ECONNRESET') || error.message.includes('Redis connection lost'))) {
         this.handleCircuitBreaker('failure');
       }
