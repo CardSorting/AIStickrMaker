@@ -51,8 +51,6 @@ export class BullQueueService implements IQueueService {
 
     // Configure Redis client with enhanced resilience
     const redisOptions: RedisOptions = {
-      maxRetriesPerRequest: 3,
-      enableReadyCheck: true,
       retryStrategy: (times: number) => {
         if (times > MAX_RECONNECT_ATTEMPTS) {
           this.handleCircuitBreaker('failure');

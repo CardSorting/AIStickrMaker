@@ -8,13 +8,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const projectRoot = join(__dirname, '..');
 
-// Only load .env file in development
-if (process.env.NODE_ENV !== 'production') {
-  config({ path: join(projectRoot, '.env') });
-  console.log('Development environment loaded from:', join(projectRoot, '.env'));
-} else {
-  console.log('Production environment using Railway variables');
-}
+// Load .env file in all environments
+config({ path: join(projectRoot, '.env') });
+console.log('Environment variables loaded from:', join(projectRoot, '.env'));
 
 // Validate DATABASE_URL is present
 if (!process.env.DATABASE_URL) {
@@ -82,7 +78,7 @@ app.use((req, res, next) => {
   }
 
   // Use PORT from environment or default to 5000
-  const PORT = parseInt(process.env.PORT || '5000', 10);
+  const PORT = parseInt(process.env.PORT || '5001', 10);
   server.listen(PORT, "0.0.0.0", () => {
     log(`serving on port ${PORT}`);
   });
