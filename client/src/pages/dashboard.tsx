@@ -214,6 +214,19 @@ export default function Dashboard() {
                 </p>
                 <Button onClick={() => refetchRecent()}>Try Again</Button>
               </div>
+            ) : !stickers ? (
+              <div className="text-center py-12 bg-background rounded-lg border">
+                <p className="text-muted-foreground mb-4">
+                  Unable to load stickers
+                </p>
+                <Button onClick={() => refetchRecent()}>Try Again</Button>
+              </div>
+            ) : stickers.length === 0 ? (
+              <div className="text-center py-12 bg-background rounded-lg border">
+                <p className="text-muted-foreground mb-4">
+                  No stickers yet. Create your first sticker above!
+                </p>
+              </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {stickers.map((sticker) => (

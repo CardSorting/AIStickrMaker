@@ -7,12 +7,18 @@ export function useRecentStickers() {
   const api = useApi();
   const { isLoading: isAuthLoading, session } = useAuth();
   const [stickers, setStickers] = useState<CuratedSticker[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const loadingRef = useRef(false);
   const timeoutRef = useRef<NodeJS.Timeout>();
+  const mounted = useRef(false);
 
   const loadStickers = useCallback(async () => {
+    // Don't load if auth is still loading or no session
+    if (isAuthLoading || !session) {
+      return Promise.reject(new Error("Not authenticated"));
+    }
+
     // Prevent concurrent requests
     if (loadingRef.current) {
       return Promise.reject(new Error("Request already in progress"));
@@ -28,17 +34,23 @@ export function useRecentStickers() {
       setIsLoading(true);
       setError(null);
       const response = await api.getRecentStickers() as { stickers: CuratedSticker[] };
-      setStickers(response.stickers);
+      if (mounted.current) {
+        setStickers(response.stickers);
+      }
       return response; // Return for promise chaining
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to load stickers";
-      setError(errorMessage);
+      if (mounted.current) {
+        const errorMessage = err instanceof Error ? err.message : "Failed to load stickers";
+        setError(errorMessage);
+      }
       throw err; // Re-throw for error handling upstream
     } finally {
-      loadingRef.current = false;
-      setIsLoading(false);
+      if (mounted.current) {
+        loadingRef.current = false;
+        setIsLoading(false);
+      }
     }
-  }, [api]);
+  }, [isAuthLoading, session]); // Only depend on auth state, not api
 
   // Debounced refresh function to prevent rapid successive calls
   const refresh = useCallback(() => {
@@ -57,15 +69,28 @@ export function useRecentStickers() {
 
   // Load stickers when auth is ready and we have a session
   useEffect(() => {
-    if (!isAuthLoading && session) {
-      loadStickers().catch(console.error); // Handle initial load error silently
-    }
+    mounted.current = true;
+
+    const initialLoad = async () => {
+      if (!isAuthLoading && session) {
+        try {
+          await loadStickers();
+        } catch (err) {
+          // Error already handled in loadStickers
+          console.error('Failed to load stickers:', err);
+        }
+      }
+    };
+
+    initialLoad();
+
     return () => {
+      mounted.current = false;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [isAuthLoading, session]); // Reload when auth state changes
+  }, [isAuthLoading, session, loadStickers]);
 
   return {
     stickers,
