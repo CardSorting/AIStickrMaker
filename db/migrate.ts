@@ -5,6 +5,7 @@ const { Pool } = pkg;
 import { join } from 'path';
 import { fileURLToPath } from 'url';
 import { promises as fs } from 'fs';
+import 'dotenv/config';
 
 // Get the directory path of the current module
 const __filename = fileURLToPath(import.meta.url);
@@ -61,35 +62,9 @@ console.log('Database configuration loaded successfully');
 const migrate = async () => {
   try {
     const db = drizzle(pool);
-    
-    // Get list of migration files
-    const migrationsFolder = join(__dirname, '..', 'migrations');
-    const files = await fs.readdir(migrationsFolder);
-    const sqlFiles = files.filter(f => f.endsWith('.sql'));
-
-    // Process each migration file
-    for (const file of sqlFiles) {
-      console.log(`\nProcessing migration: ${file}`);
-      
-      // Read migration content
-      const migrationPath = join(migrationsFolder, file);
-      const migrationContent = await fs.readFile(migrationPath, 'utf8');
-
-      // Split into individual statements
-      const statements = migrationContent
-        .split(';')
-        .map(s => s.trim())
-        .filter(s => s.length > 0);
-
-      console.log(`Found ${statements.length} statements to execute`);
-
-      // Execute each statement
-      for (const statement of statements) {
-        await pool.query(statement);
-      }
-    }
-
-    console.log('\nAll migrations completed successfully');
+    console.log('Running migrations...');
+    await drizzleMigrate(db, { migrationsFolder: './migrations' });
+    console.log('Migrations completed successfully');
   } catch (error) {
     console.error('Migration failed:', error);
     throw error;
