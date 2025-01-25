@@ -66,7 +66,7 @@ export async function getProfile(userId: string, token?: string) {
   return response.json();
 }
 
-export async function updateProfile(data: { bio?: string; avatarUrl?: string }, token?: string) {
+export async function updateProfile(data: { bio?: string; avatarUrl?: string; displayName?: string }, token?: string) {
   const response = await fetchWithAuth("/api/profile", {
     method: "POST",
     headers: {
@@ -164,7 +164,7 @@ export function useApi() {
       }
       return getProfile(userId, token);
     },
-    updateProfile: async (data: { bio?: string; avatarUrl?: string }) => {
+    updateProfile: async (data: { bio?: string; avatarUrl?: string; displayName?: string }) => {
       const token = await getToken();
       if (!token) {
         console.warn('API call attempted without auth token');

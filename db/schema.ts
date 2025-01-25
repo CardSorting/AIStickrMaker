@@ -43,6 +43,7 @@ export const profiles = pgTable("profiles", {
   userId: uuid("user_id").notNull().references(() => users.id).unique(),
   bio: text("bio"),
   avatarUrl: text("avatar_url"),
+  displayName: text("display_name"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

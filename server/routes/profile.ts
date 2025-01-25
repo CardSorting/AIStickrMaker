@@ -10,7 +10,7 @@ const router = Router();
 // Update profile
 router.post("/", ...requireAuth, async (req: AuthRequest, res) => {
   try {
-    const { bio, avatarUrl } = req.body;
+    const { bio, avatarUrl, displayName } = req.body;
     const userUUID = await getUserUUID(req.auth!.userId);
 
     // Upsert profile (create or update)
@@ -19,10 +19,11 @@ router.post("/", ...requireAuth, async (req: AuthRequest, res) => {
         userId: userUUID,
         bio,
         avatarUrl,
+        displayName,
       })
       .onConflictDoUpdate({
         target: profiles.userId,
-        set: { bio, avatarUrl, updatedAt: new Date() }
+        set: { bio, avatarUrl, displayName, updatedAt: new Date() }
       });
 
     res.json({ success: true });
@@ -139,6 +140,7 @@ router.get("/:userId", optionalAuth, async (req: AuthRequest, res) => {
         userId: profile.userId,
         bio: profile.bio,
         avatarUrl: profile.avatarUrl,
+        displayName: profile.displayName,
         username: profile.user.username,
         followerCount,
         followingCount,

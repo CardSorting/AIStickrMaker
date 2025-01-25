@@ -71,7 +71,7 @@ export function useSocial(profileUserId?: string) {
 
   // Update profile mutation
   const updateProfileMutation = useMutation({
-    mutationFn: (data: { bio?: string; avatarUrl?: string }) => 
+    mutationFn: (data: { bio?: string; avatarUrl?: string; displayName?: string }) => 
       api.updateProfile(data),
     onSuccess: () => {
       queryClient.invalidateQueries({

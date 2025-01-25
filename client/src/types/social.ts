@@ -3,6 +3,7 @@ export interface Profile {
   userId: string;
   bio: string | null;
   avatarUrl: string | null;
+  displayName: string | null;
   username: string;
   followerCount: number;
   followingCount: number;

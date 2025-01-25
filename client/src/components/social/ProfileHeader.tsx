@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Edit, UserPlus, UserMinus, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useSocial } from "@/hooks/useSocial";
@@ -17,6 +17,7 @@ export function ProfileHeader({ userId, isOwnProfile = false }: ProfileHeaderPro
   const [isEditing, setIsEditing] = useState(false);
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [displayName, setDisplayName] = useState("");
   
   const {
     profile,
@@ -43,8 +44,17 @@ export function ProfileHeader({ userId, isOwnProfile = false }: ProfileHeaderPro
 
   if (!profile) return null;
 
+  // Initialize form values when dialog opens
+  useEffect(() => {
+    if (isEditing && profile) {
+      setBio(profile.bio || "");
+      setAvatarUrl(profile.avatarUrl || "");
+      setDisplayName(profile.displayName || "");
+    }
+  }, [isEditing, profile]);
+
   const handleUpdateProfile = () => {
-    updateProfile({ bio, avatarUrl });
+    updateProfile({ bio, avatarUrl, displayName });
     setIsEditing(false);
   };
 
@@ -67,6 +77,14 @@ export function ProfileHeader({ userId, isOwnProfile = false }: ProfileHeaderPro
                 <DialogTitle>Edit Profile</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <label>Display Name</label>
+                  <Input
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Your display name"
+                  />
+                </div>
                 <div className="grid gap-2">
                   <label>Avatar URL</label>
                   <Input
@@ -100,7 +118,7 @@ export function ProfileHeader({ userId, isOwnProfile = false }: ProfileHeaderPro
             <AvatarFallback>{profile.username[0].toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
-            <h2 className="text-2xl font-bold">{profile.username}</h2>
+            <h2 className="text-2xl font-bold">{profile.displayName || profile.username}</h2>
             <p className="text-muted-foreground">{profile.bio || "No bio yet"}</p>
           </div>
           {!isOwnProfile && (
