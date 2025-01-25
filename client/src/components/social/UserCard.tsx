@@ -69,7 +69,7 @@ export function UserCard({
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
-            <h3 className="font-semibold">{profile.username}</h3>
+            <h3 className="font-semibold">{profile.displayName || profile.username}</h3>
             {profile.bio && (
               <p className="text-sm text-muted-foreground line-clamp-2">{profile.bio}</p>
             )}

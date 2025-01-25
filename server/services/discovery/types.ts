@@ -65,6 +65,7 @@ export interface User {
   profile?: {
     bio: string | null;
     avatarUrl: string | null;
+    displayName: string | null;
   } | null;
   followerCount: number;
   voteCount: number;
@@ -78,6 +79,7 @@ export interface MappedUser {
   username: string;
   bio: string | null;
   avatarUrl: string | null;
+  displayName: string | null;
   isFollowing: boolean;
   followerCount: number;
   voteCount: number;
@@ -100,6 +102,7 @@ export interface UserQueryResult {
   profile: {
     bio: string | null;
     avatarUrl: string | null;
+    displayName: string | null;
   } | null;
   followerCount: number;
   earliestFollow?: Date;

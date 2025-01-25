@@ -94,6 +94,7 @@ export class DrizzleUserRepository implements IUserRepository {
         profile: {
           bio: profiles.bio,
           avatarUrl: profiles.avatarUrl,
+          displayName: profiles.displayName,
         },
         followerCount: sql<number>`COALESCE(follower_counts.follower_count, 0)`,
         earliestFollow: sql<Date>`COALESCE(follower_counts.earliest_follow, NOW())`.as('earliest_follow'),
@@ -116,6 +117,7 @@ export class DrizzleUserRepository implements IUserRepository {
         users.createdAt,
         profiles.bio,
         profiles.avatarUrl,
+        profiles.displayName,
         sql<number>`follower_counts.follower_count`,
         sql<Date>`COALESCE(follower_counts.earliest_follow, NOW())`,
         sql<number>`COALESCE(follower_counts.recent_followers, 0)`,

@@ -89,6 +89,7 @@ export class DiscoveryService implements IDiscoveryService {
       username: user.username,
       bio: user.profile?.bio || null,
       avatarUrl: user.profile?.avatarUrl || null,
+      displayName: user.profile?.displayName || null,
       isFollowing: followingStatus[index],
       followerCount: user.followerCount,
       voteCount: user.voteCount || 0,
