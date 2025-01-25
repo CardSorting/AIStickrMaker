@@ -127,6 +127,50 @@ router.get("/job/:jobId", async (req: AuthRequest, res: Response) => {
   }
 });
 
+// Get user's stickers
+router.get("/user/:userId", [...requireAuth], async (req: AuthRequest, res: Response) => {
+  try {
+    // Get target user's UUID
+    const targetUserUUID = req.params.userId.startsWith('user_') 
+      ? await getUserUUID(req.params.userId)
+      : req.params.userId;
+
+    // Get current user's UUID for like status
+    const currentUserUUID = await getUserUUID(req.auth!.userId);
+    
+    const userStickers = await db.query.stickers.findMany({
+      where: eq(stickers.userId, targetUserUUID),
+      orderBy: [desc(stickers.createdAt)],
+      limit: 12,
+      columns: {
+        id: true,
+        prompt: true,
+        createdAt: true,
+        status: true,
+      },
+      with: {
+        likes: {
+          columns: {
+            userId: true,
+          }
+        }
+      }
+    });
+
+    const mappedStickers = userStickers.map(sticker => ({
+      ...sticker,
+      url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined,
+      likeCount: sticker.likes.length,
+      isLiked: sticker.likes.some(like => like.userId === currentUserUUID)
+    }));
+
+    res.json({ stickers: mappedStickers });
+  } catch (error) {
+    console.error("Error fetching user stickers:", error);
+    res.status(500).send(error instanceof Error ? error.message : "An unknown error occurred");
+  }
+});
+
 // Get recent stickers
 router.get("/recent", [...requireAuth], async (req: AuthRequest, res: Response) => {
   try {

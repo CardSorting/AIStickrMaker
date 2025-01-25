@@ -1,17 +1,18 @@
-import { Profile } from "@/types/social";
+import { Profile, SocialSticker } from "@/types/social";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 interface UserCardProps {
   profile: Profile;
+  stickers?: SocialSticker[];
   onFollow: (userId: string) => void;
   onUnfollow: (userId: string) => void;
   isFollowing?: boolean;
 }
 
-export function UserCard({ profile, onFollow, onUnfollow, isFollowing }: UserCardProps) {
-  const latestSticker = profile.stickers[0];
+export function UserCard({ profile, stickers = [], onFollow, onUnfollow, isFollowing }: UserCardProps) {
+  const latestSticker = stickers[0];
   const initials = profile.username.slice(0, 2).toUpperCase();
 
   return (

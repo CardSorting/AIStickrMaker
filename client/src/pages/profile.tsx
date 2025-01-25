@@ -41,7 +41,7 @@ export default function Profile() {
         userId={userId} 
         isOwnProfile={user?.id === userId}
       />
-      <StickerGrid stickers={profile.stickers} />
+      <StickerGrid stickers={social.stickers} />
     </div>
   );
 }

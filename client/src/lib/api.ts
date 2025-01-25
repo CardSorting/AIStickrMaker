@@ -51,6 +51,11 @@ export async function uploadImage(file: File, token?: string) {
   return response.json();
 }
 
+export async function getUserStickers(userId: string, token?: string) {
+  const response = await fetchWithAuth(`/api/stickers/user/${userId}`, {}, { token });
+  return response.json();
+}
+
 export async function getRecentStickers(token?: string) {
   const response = await fetchWithAuth("/api/stickers/recent", {}, { token });
   return response.json();
@@ -134,6 +139,14 @@ export function useApi() {
         throw new Error('Authentication required');
       }
       return uploadImage(file, token);
+    },
+    getUserStickers: async (userId: string) => {
+      const token = await getToken();
+      if (!token) {
+        console.warn('API call attempted without auth token');
+        throw new Error('Authentication required');
+      }
+      return getUserStickers(userId, token);
     },
     getRecentStickers: async () => {
       const token = await getToken();

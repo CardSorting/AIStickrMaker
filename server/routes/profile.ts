@@ -134,26 +134,6 @@ router.get("/:userId", optionalAuth, async (req: AuthRequest, res) => {
         )
         .then(res => res.length > 0) : false;
 
-      // Get recent stickers
-      const recentStickers = await tx.query.stickers.findMany({
-        where: eq(stickers.userId, targetUserUUID),
-        orderBy: [desc(stickers.createdAt)],
-        limit: 12,
-        columns: {
-          id: true,
-          prompt: true,
-          createdAt: true,
-          status: true,
-        },
-        with: {
-          likes: {
-            columns: {
-              userId: true,
-            }
-          }
-        }
-      });
-
       return {
         id: profile.id,
         userId: profile.userId,
@@ -162,13 +142,7 @@ router.get("/:userId", optionalAuth, async (req: AuthRequest, res) => {
         username: profile.user.username,
         followerCount,
         followingCount,
-        isFollowing,
-        stickers: recentStickers.map(sticker => ({
-          ...sticker,
-          url: sticker.status === 'completed' ? `/api/stickers/${sticker.id}/image` : undefined,
-          likeCount: sticker.likes.length,
-          isLiked: currentUserUUID ? sticker.likes.some(like => like.userId === currentUserUUID) : false
-        }))
+        isFollowing
       };
     });
 

@@ -7,7 +7,6 @@ export interface Profile {
   followerCount: number;
   followingCount: number;
   isFollowing: boolean;
-  stickers: SocialSticker[];
 }
 
 export interface SocialSticker {
