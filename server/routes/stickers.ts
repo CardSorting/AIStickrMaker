@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, Response, Request } from "express";
 import { db } from "@db";
 import { stickers, likes } from "@db/schema";
 import { desc, eq, and } from "drizzle-orm";
@@ -19,20 +19,8 @@ const upload = multer({
 });
 
 // Upload and analyze image
-router.post("/upload", upload.single('image'), async (req: AuthRequest, res) => {
+router.post("/upload", [...requireAuth, upload.single('image')], async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.auth?.userId) {
-      console.error('Upload request missing auth:', {
-        headers: req.headers,
-        auth: req.auth
-      });
-      return res.status(401).json({ 
-        error: 'Unauthorized',
-        type: 'auth_error',
-        detail: 'Authentication required'
-      });
-    }
-
     if (!req.file) {
       return res.status(400).send("No image file uploaded");
     }
@@ -43,9 +31,11 @@ router.post("/upload", upload.single('image'), async (req: AuthRequest, res) => 
     // Analyze image using OpenAI Vision
     const generatedPrompt = await analyzeImage(base64Image);
 
-    console.log('Generating sticker from uploaded image for user:', req.auth.userId);
+    // After requireAuth middleware, we know req.auth is defined
+    const { userId } = req.auth!;
+    console.log('Generating sticker from uploaded image for user:', userId);
     // Get user's UUID from their Clerk ID
-    const userUUID = await getUserUUID(req.auth.userId);
+    const userUUID = await getUserUUID(userId);
 
     // Create a pending sticker record
     const result = await db.insert(stickers).values({
@@ -74,20 +64,8 @@ router.post("/upload", upload.single('image'), async (req: AuthRequest, res) => 
 });
 
 // Generate sticker from prompt
-router.post("/generate", async (req: AuthRequest, res) => {
+router.post("/generate", [...requireAuth], async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.auth?.userId) {
-      console.error('Generate request missing auth:', {
-        headers: req.headers,
-        auth: req.auth
-      });
-      return res.status(401).json({ 
-        error: 'Unauthorized',
-        type: 'auth_error',
-        detail: 'Authentication required'
-      });
-    }
-
     const { prompt } = req.body;
 
     if (!prompt) {
@@ -95,8 +73,10 @@ router.post("/generate", async (req: AuthRequest, res) => {
     }
 
     try {
-      console.log('Generating sticker from prompt for user:', req.auth.userId);
-      const userUUID = await getUserUUID(req.auth.userId);
+      // After requireAuth middleware, we know req.auth is defined
+      const { userId } = req.auth!;
+      console.log('Generating sticker from prompt for user:', userId);
+      const userUUID = await getUserUUID(userId);
 
       const result = await db.insert(stickers).values({
         prompt: prompt,
@@ -130,7 +110,7 @@ router.post("/generate", async (req: AuthRequest, res) => {
 });
 
 // Get job status
-router.get("/job/:jobId", async (req: AuthRequest, res) => {
+router.get("/job/:jobId", async (req: AuthRequest, res: Response) => {
   try {
     const { jobId } = req.params;
     
@@ -148,22 +128,12 @@ router.get("/job/:jobId", async (req: AuthRequest, res) => {
 });
 
 // Get recent stickers
-router.get("/recent", async (req: AuthRequest, res) => {
+router.get("/recent", [...requireAuth], async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.auth?.userId) {
-      console.error('Recent stickers request missing auth:', {
-        headers: req.headers,
-        auth: req.auth
-      });
-      return res.status(401).json({ 
-        error: 'Unauthorized',
-        type: 'auth_error',
-        detail: 'Authentication required'
-      });
-    }
-
-    console.log('Fetching recent stickers for user:', req.auth.userId);
-    const userUUID = await getUserUUID(req.auth.userId);
+    // After requireAuth middleware, we know req.auth is defined
+    const { userId } = req.auth!;
+    console.log('Fetching recent stickers for user:', userId);
+    const userUUID = await getUserUUID(userId);
     
     const recentStickers = await db.query.stickers.findMany({
       orderBy: [desc(stickers.createdAt)],
@@ -199,7 +169,7 @@ router.get("/recent", async (req: AuthRequest, res) => {
 });
 
 // Get sticker image
-router.get("/:id/image", async (req, res) => {
+router.get("/:id/image", async (req: Request<{ id: string }>, res: Response) => {
   try {
     const sticker = await db.query.stickers.findFirst({
       where: (stickers, { eq }) => eq(stickers.id, req.params.id),
@@ -228,23 +198,13 @@ router.get("/:id/image", async (req, res) => {
 });
 
 // Like sticker
-router.post("/:id/like", async (req: AuthRequest, res) => {
+router.post("/:id/like", [...requireAuth], async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.auth?.userId) {
-      console.error('Like request missing auth:', {
-        headers: req.headers,
-        auth: req.auth
-      });
-      return res.status(401).json({ 
-        error: 'Unauthorized',
-        type: 'auth_error',
-        detail: 'Authentication required'
-      });
-    }
-
     const stickerId = req.params.id;
-    console.log('Liking sticker:', stickerId, 'for user:', req.auth.userId);
-    const userUUID = await getUserUUID(req.auth.userId);
+    // After requireAuth middleware, we know req.auth is defined
+    const { userId } = req.auth!;
+    console.log('Liking sticker:', stickerId, 'for user:', userId);
+    const userUUID = await getUserUUID(userId);
 
     await db.insert(likes)
       .values({
@@ -261,23 +221,13 @@ router.post("/:id/like", async (req: AuthRequest, res) => {
 });
 
 // Unlike sticker
-router.delete("/:id/like", async (req: AuthRequest, res) => {
+router.delete("/:id/like", [...requireAuth], async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.auth?.userId) {
-      console.error('Unlike request missing auth:', {
-        headers: req.headers,
-        auth: req.auth
-      });
-      return res.status(401).json({ 
-        error: 'Unauthorized',
-        type: 'auth_error',
-        detail: 'Authentication required'
-      });
-    }
-
     const stickerId = req.params.id;
-    console.log('Unliking sticker:', stickerId, 'for user:', req.auth.userId);
-    const userUUID = await getUserUUID(req.auth.userId);
+    // After requireAuth middleware, we know req.auth is defined
+    const { userId } = req.auth!;
+    console.log('Unliking sticker:', stickerId, 'for user:', userId);
+    const userUUID = await getUserUUID(userId);
 
     await db.delete(likes)
       .where(
