@@ -17,12 +17,12 @@ export default function Dashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const api = useApi();
   
-  const {
-    recentStickers,
-    isLoading,
-    error,
-    refetchRecent,
-  } = useSocial();
+  // Only fetch social data when user is signed in
+  const social = isSignedIn ? useSocial() : null;
+  const recentStickers = social?.recentStickers;
+  const isLoading = social?.isLoading ?? false;
+  const error = social?.error;
+  const refetchRecent = social?.refetchRecent ?? (() => Promise.resolve());
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => api.uploadImage(file),

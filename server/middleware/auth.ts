@@ -60,15 +60,34 @@ export const ensureUserExists = async (req: AuthRequest, res: Response, next: Ne
     });
 
     if (!existingUser) {
-      // Get user details from Clerk
-      const clerkUser = await clerk.users.getUser(req.auth.userId);
-      
-      // Create new user
-      await db.insert(users).values({
-        clerkId: clerkUser.id,
-        email: clerkUser.emailAddresses[0]?.emailAddress || '',
-        username: clerkUser.username || 'user',
-      });
+      try {
+        // Get user details from Clerk
+        const clerkUser = await clerk.users.getUser(req.auth.userId);
+        
+        // Try to find user one more time before creating
+        const user = await db.query.users.findFirst({
+          where: eq(users.clerkId, req.auth.userId),
+        });
+
+        if (!user) {
+          // Create new user
+          await db.transaction(async (tx) => {
+            await tx.insert(users).values({
+              clerkId: clerkUser.id,
+              email: clerkUser.emailAddresses[0]?.emailAddress || '',
+              username: clerkUser.username || 'user',
+            });
+          });
+        }
+      } catch (error: any) {
+        // If error is not a unique violation, return 500
+        if (error?.code !== '23505') {
+          console.error('Error creating user:', error);
+          return res.status(500).json({ error: 'Failed to create user' });
+        }
+        // If it's a unique violation, the user was created by another request
+        // Just continue to the next middleware
+      }
     }
 
     next();
