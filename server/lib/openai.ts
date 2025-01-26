@@ -87,6 +87,12 @@ export async function generateImage(prompt: string): Promise<{ url: string }> {
   // Enhance the prompt with technical specifications for sticker production
   const enhancedPrompt = `Create a high-quality sticker illustration with these specifications:
 
+IMPORTANT - Single Character Focus:
+- Generate EXACTLY ONE main character or element
+- No duplicate instances or repeated elements
+- Single, centered focal point only
+- No secondary characters or background elements
+
 Main Design:
 ${prompt}
 
@@ -100,9 +106,10 @@ Technical Requirements for Sticker Production:
 - Include a subtle drop shadow or rim light for depth (1-2 pixel width)
 
 Style Guidelines:
+- Focus entirely on ONE central character/element
 - Implement a cohesive, harmonious color palette with no more than 5 main colors
 - Balance detail with simplicity for sticker printing
-- Ensure all elements are family-friendly and appealing
+- Ensure the single element is family-friendly and appealing
 - Create depth through subtle shading rather than complex shadows
 - Maintain consistent line weights throughout the design
 - Use gradients sparingly and only for subtle effects
@@ -110,14 +117,15 @@ Style Guidelines:
 - Keep textures simple and print-friendly
 
 Output Specifications:
-- Center the design with balanced composition
+- Center the single character/element with balanced composition
 - Optimize for sticker production with clear edges
-- Ensure background elements don't interfere with the main subject
+- Use minimal or no background elements to maintain focus on the single subject
 - Create a design that works both with and without a background
 - Maintain a clear silhouette for easy recognition
 - Include a subtle border or edge treatment (optional)
 - Ensure all text is legible at 1-inch size
-- Keep the overall design within a virtual safe zone (80% of canvas)`;
+- Keep the overall design within a virtual safe zone (80% of canvas)
+- Strictly enforce single character/element policy - no duplicates or multiples`;
 
   const response = await openai.images.generate({
     model: "dall-e-3",
