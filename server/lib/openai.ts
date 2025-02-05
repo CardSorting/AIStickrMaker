@@ -43,28 +43,34 @@ export async function analyzeImage(base64Image: string): Promise<string> {
         content: [
           {
             type: "text",
-            text: `Analyze this image and create a detailed sticker generation prompt. Consider these aspects:
+            text: `Create a sticker design prompt by selecting exactly one option from each category below. Format your response in this exact structure:
 
-1. Main Character/Subject: Identify the primary subject and match it to the closest option: ${STYLE_GUIDE.characters.join(', ')}
-2. Expression/Emotion: Describe the expression that best matches: ${STYLE_GUIDE.expressions.join(', ')}
-3. Style Recommendation: Suggest the most suitable style from: ${STYLE_GUIDE.styles.join(', ')}
-4. Color Scheme: Recommend a color palette from: ${STYLE_GUIDE.colorSchemes.join(', ')}
-5. Composition: Suggest an optimal layout from: ${STYLE_GUIDE.compositions.join(', ')}
+CHARACTER: [Select ONE character option that best matches the visual elements, e.g. "cute cat"]
+EXPRESSION: [Select ONE expression that best captures the mood, e.g. "joyful smile"]
+STYLE: [Select ONE art style that would work best, e.g. "kawaii chibi"]
+COLORS: [Select ONE color scheme that would enhance the design, e.g. "soft pastel rainbow"]
+COMPOSITION: [Select ONE layout that would frame it best, e.g. "centered portrait"]
 
-Focus on creating a sticker-appropriate design that:
-- Maintains simplicity while capturing essential character
-- Emphasizes cute and appealing features
-- Ensures clear outlines and defined shapes
-- Creates a cohesive, printable design
+Your selection options:
+Characters: ${STYLE_GUIDE.characters.join(', ')}
+Expressions: ${STYLE_GUIDE.expressions.join(', ')}
+Styles: ${STYLE_GUIDE.styles.join(', ')}
+Colors: ${STYLE_GUIDE.colorSchemes.join(', ')}
+Compositions: ${STYLE_GUIDE.compositions.join(', ')}
 
-Additional Considerations:
-- Scale: Ensure design reads well at both large and small sizes
-- Negative Space: Recommend placement and spacing for visual impact
-- Visual Weight: Balance elements for aesthetic appeal
-- Focal Point: Identify the key element to emphasize
-- Design Unity: Suggest complementary background elements if needed
+Instructions:
+1. Pick exactly ONE option from each category
+2. Focus on key visual shapes and elements
+3. Ensure selections work together cohesively
+4. Format response using the exact structure above
+5. Do not add any additional text or explanations
 
-Provide a concise, specific description that captures these elements while ensuring sticker-appropriate simplification.`
+Example Response:
+CHARACTER: cute cat
+EXPRESSION: joyful smile
+STYLE: kawaii chibi
+COLORS: soft pastel rainbow
+COMPOSITION: centered portrait`
           },
           {
             type: "image_url",
